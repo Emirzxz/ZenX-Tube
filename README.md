@@ -1,30 +1,26 @@
-&lt;p align=&quot;center&quot;&gt;
-  &lt;img src=&quot;public/logo.svg&quot; alt=&quot;NextTube Logo&quot; width=&quot;360&quot; /&gt;
-&lt;/p&gt;
-
-&lt;h1 align=&quot;center&quot;&gt;NextTube&lt;/h1&gt;
-
-&lt;p align=&quot;center&quot;&gt;
-  Platform streaming dan penjelajahan video modern berbasis &lt;strong&gt;Next.js 15&lt;/strong&gt;, &lt;strong&gt;React 19&lt;/strong&gt;, dan &lt;strong&gt;TypeScript&lt;/strong&gt; dengan integrasi &lt;strong&gt;YouTube InnerTube&lt;/strong&gt;, &lt;strong&gt;SponsorBlock&lt;/strong&gt;, &lt;strong&gt;DeArrow&lt;/strong&gt;, &lt;strong&gt;Floating Mini Player&lt;/strong&gt;, serta dukungan penuh &lt;strong&gt;PWA&lt;/strong&gt;.
-&lt;/p&gt;
-
-&lt;p align=&quot;center&quot;&gt;
-  &lt;img src=&quot;https://img.shields.io/badge/TypeScript-100%25-3178C6?style=for-the-badge&amp;logo=typescript&amp;logoColor=white&quot; alt=&quot;TypeScript 100%&quot; /&gt;
-  &lt;img src=&quot;https://img.shields.io/badge/Next.js-15.4.9-000000?style=for-the-badge&amp;logo=nextdotjs&amp;logoColor=white&quot; alt=&quot;Next.js 15&quot; /&gt;
-  &lt;img src=&quot;https://img.shields.io/badge/React-19.2.1-61DAFB?style=for-the-badge&amp;logo=react&amp;logoColor=black&quot; alt=&quot;React 19&quot; /&gt;
-  &lt;img src=&quot;https://img.shields.io/badge/Tailwind_CSS-v4.1-06B6D4?style=for-the-badge&amp;logo=tailwindcss&amp;logoColor=white&quot; alt=&quot;Tailwind CSS v4&quot; /&gt;
-  &lt;img src=&quot;https://img.shields.io/badge/Bun-Lockfile-FBF0DF?style=for-the-badge&amp;logo=bun&amp;logoColor=black&quot; alt=&quot;Bun&quot; /&gt;
-  &lt;img src=&quot;https://img.shields.io/badge/PWA-Ready-5A0FC8?style=for-the-badge&amp;logo=pwa&amp;logoColor=white&quot; alt=&quot;PWA Ready&quot; /&gt;
-&lt;/p&gt;
-
-&lt;p align=&quot;center&quot;&gt;
-  &lt;img src=&quot;https://img.shields.io/badge/SponsorBlock-Auto_Skip-FF0000?style=flat-square&amp;logo=youtube&amp;logoColor=white&quot; alt=&quot;SponsorBlock&quot; /&gt;
-  &lt;img src=&quot;https://img.shields.io/badge/DeArrow-Anti_Clickbait-FF6B00?style=flat-square&quot; alt=&quot;DeArrow&quot; /&gt;
-  &lt;img src=&quot;https://img.shields.io/github/stars/sannnproject/Next-Tube?style=flat-square&amp;color=gold&quot; alt=&quot;GitHub Stars&quot; /&gt;
-  &lt;img src=&quot;https://img.shields.io/github/forks/sannnproject/Next-Tube?style=flat-square&quot; alt=&quot;GitHub Forks&quot; /&gt;
-  &lt;img src=&quot;https://img.shields.io/github/issues/sannnproject/Next-Tube?style=flat-square&quot; alt=&quot;GitHub Issues&quot; /&gt;
-  &lt;img src=&quot;https://img.shields.io/github/last-commit/sannnproject/Next-Tube?style=flat-square&quot; alt=&quot;Last Commit&quot; /&gt;
-&lt;/p&gt;
+<p align="center">
+<img src="public/logo.svg" alt="NextTube Logo" width="360" />
+</p>
+<h1 align="center">NextTube</h1>
+<p align="center">
+Platform streaming dan penjelajahan video modern berbasis <strong>Next.js 15</strong>, <strong>React 19</strong>, dan <strong>TypeScript</strong> dengan integrasi <strong>YouTube InnerTube</strong>, <strong>SponsorBlock</strong>, <strong>DeArrow</strong>, <strong>Floating Mini Player</strong>, serta dukungan penuh <strong>PWA</strong>.
+</p>
+<p align="center">
+<img src="https://img.shields.io/badge/TypeScript-100%25-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript 100%" />
+<img src="https://img.shields.io/badge/Next.js-15.4.9-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js 15" />
+<img src="https://img.shields.io/badge/React-19.2.1-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React 19" />
+<img src="https://img.shields.io/badge/Tailwind_CSS-v4.1-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" />
+<img src="https://img.shields.io/badge/Bun-Lockfile-FBF0DF?style=for-the-badge&logo=bun&logoColor=black" alt="Bun" />
+<img src="https://img.shields.io/badge/PWA-Ready-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white" alt="PWA Ready" />
+</p>
+<p align="center">
+<img src="https://img.shields.io/badge/SponsorBlock-Auto_Skip-FF0000?style=flat-square&logo=youtube&logoColor=white" alt="SponsorBlock" />
+<img src="https://img.shields.io/badge/DeArrow-Anti_Clickbait-FF6B00?style=flat-square" alt="DeArrow" />
+<img src="https://img.shields.io/github/stars/sannnproject/Next-Tube?style=flat-square&color=gold" alt="GitHub Stars" />
+<img src="https://img.shields.io/github/forks/sannnproject/Next-Tube?style=flat-square" alt="GitHub Forks" />
+<img src="https://img.shields.io/github/issues/sannnproject/Next-Tube?style=flat-square" alt="GitHub Issues" />
+<img src="https://img.shields.io/github/last-commit/sannnproject/Next-Tube?style=flat-square" alt="Last Commit" />
+</p>
 
 ---
 
