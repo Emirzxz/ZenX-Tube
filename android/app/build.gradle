@@ -24,6 +24,12 @@ def zenxVersionName = (rootProject.findProperty('zenxVersionName') ?: '1.0').toS
 android {
     namespace = "id.zenx.tube"
     compileSdk = rootProject.ext.compileSdkVersion
+    // Java 21 to match the Capacitor 8.x libraries (capacitor-android compiles
+    // with source/target 21). Requires a JDK 21 toolchain to build.
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
     defaultConfig {
         applicationId "id.zenx.tube"
         minSdkVersion rootProject.ext.minSdkVersion

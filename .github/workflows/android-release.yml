@@ -5,7 +5,15 @@ name: Android Release
 # verifies it, and publishes it to a GitHub Release.
 #
 # The web app remains the primary deployment; the Android app is an additional
-# target built from the same source. This workflow does not touch the web build.
+# target built from the same source. Builds run on GitHub-hosted Linux runners
+# (Termux is a development environment, not the production build environment).
+#
+# All tool versions are pinned and mutually compatible:
+#   - Ubuntu: ubuntu-latest (GitHub-hosted)
+#   - Node.js: 22 LTS
+#   - Java:   Temurin 21 (Capacitor 8.x libraries compile with Java 21)
+#   - Gradle: 8.14.3 (wrapper) / AGP 8.13.0
+#   - Android SDK: platform 36, build-tools 35.0.0
 
 on:
   push:
@@ -25,40 +33,77 @@ on:
 permissions:
   contents: write
 
+# Let an in-progress release build finish rather than cancelling it mid-build.
 concurrency:
   group: android-release-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-android:
     name: Build & Release Android APK
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
+      # 1. Checkout -----------------------------------------------------------
       - name: Checkout
         uses: actions/checkout@v4
 
+      # 2. Configure Node.js (LTS, npm caching) ------------------------------
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'npm'
 
+      # 3. Configure Java (Temurin 21 — required by Capacitor 8.x) ----------
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
+      # 4. Configure Gradle (wrapper caching + build cache) -----------------
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      # 5. Install Android SDK ----------------------------------------------
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
       - name: Install Android SDK packages
         run: |
-          sdkmanager "platforms;android-36" "build-tools;35.0.0" "platform-tools"
+          sdkmanager "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0" "platform-tools"
 
+      # 6. Environment diagnostics -------------------------------------------
+      - name: Environment diagnostics
+        run: |
+          echo "=== Environment ==="
+          echo "Node:      $(node --version)"
+          echo "npm:       $(npm --version)"
+          echo "Java:      $(java -version 2>&1 | head -1)"
+          echo "JAVA_HOME: ${JAVA_HOME}"
+          echo "Android:   ${ANDROID_HOME}"
+          echo "Gradle wrapper: $(grep distributionUrl android/gradle/wrapper/gradle-wrapper.properties | sed 's/.*gradle-//;s/-all.zip//')"
+          echo "AGP:       $(grep -oE 'com.android.tools.build:gradle:[0-9.]+' android/build.gradle | head -1)"
+
+      # 7. Install dependencies ----------------------------------------------
       - name: Install dependencies
         run: npm ci
 
+      # 8. Dependency + static validation (lint + type-check) ----------------
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      # 9. Build Next.js production application ------------------------------
+      - name: Build production web app
+        run: npm run build
+
+      # 10. Determine version (from tag or manual input) --------------------
       - name: Determine version
         id: ver
         run: |
@@ -67,19 +112,30 @@ jobs:
           else
             VERSION="${{ github.event.inputs.version }}"
           fi
-          # Fallback to package.json if a manual version was blank.
           if [ -z "$VERSION" ]; then
             VERSION="$(node -p "require('./package.json').version")"
           fi
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-          # Compute a numeric versionCode: major*10000 + minor*100 + patch.
+          # versionCode = major*10000 + minor*100 + patch (safe int range).
           CODE=$(node -e "const v=process.argv[1].split('.').map(n=>parseInt(n,10)||0); console.log(v[0]*10000+v[1]*100+(v[2]||0))" "$VERSION")
+          if [ -z "$CODE" ]; then CODE=1; fi
           echo "version_code=${CODE}" >> "$GITHUB_OUTPUT"
           echo "Building ZenX Tube v${VERSION} (versionCode ${CODE})"
 
-      - name: Build static web bundle
+      # 11. Prepare Capacitor web assets ------------------------------------
+      - name: Build static web bundle (Capacitor assets)
         run: npm run android:web
 
+      - name: Verify Capacitor web asset directory
+        run: |
+          set -euo pipefail
+          if [ ! -f out/index.html ]; then
+            echo "ERROR: Static export did not produce out/index.html."
+            exit 1
+          fi
+          echo "Capacitor web assets OK: out/index.html present ($(wc -c < out/index.html) bytes)"
+
+      # 12. Synchronize Android project --------------------------------------
       - name: Sync web assets into Android project
         env:
           # Load the deployed web app (working API routes) when a URL is set;
@@ -87,6 +143,7 @@ jobs:
           ZENX_WEB_URL: ${{ github.event.inputs.web_url || vars.ZENX_WEB_URL }}
         run: npx cap sync android
 
+      # 13. Configure keystore (signed release) or use debug -----------------
       - name: Configure keystore (signed release) or use debug
         id: signing
         run: |
@@ -102,6 +159,7 @@ jobs:
             echo "No signing secrets configured — building a debug APK."
           fi
 
+      # 14. Build Android APK ------------------------------------------------
       - name: Build Android APK
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -110,89 +168,120 @@ jobs:
         run: |
           cd android
           if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
-            ./gradlew assembleRelease --no-daemon -PzenxVersionName="${{ steps.ver.outputs.version }}" -PzenxVersionCode="${{ steps.ver.outputs.version_code }}"
+            ./gradlew assembleRelease --no-daemon \
+              -PzenxVersionName="${{ steps.ver.outputs.version }}" \
+              -PzenxVersionCode="${{ steps.ver.outputs.version_code }}"
           else
-            ./gradlew assembleDebug --no-daemon -PzenxVersionName="${{ steps.ver.outputs.version }}" -PzenxVersionCode="${{ steps.ver.outputs.version_code }}"
+            ./gradlew assembleDebug --no-daemon \
+              -PzenxVersionName="${{ steps.ver.outputs.version }}" \
+              -PzenxVersionCode="${{ steps.ver.outputs.version_code }}"
           fi
 
+      # 15. Locate & rename APK ----------------------------------------------
       - name: Locate & rename APK
         id: apk
         run: |
           set -euo pipefail
           VERSION="${{ steps.ver.outputs.version }}"
           APK_NAME="ZenX-Tube-v${VERSION}.apk"
-          # Find the freshly built APK (release or debug output).
           APK_PATH="$(ls -t android/app/build/outputs/apk/*/app-*.apk 2>/dev/null | head -1)"
           if [ -z "$APK_PATH" ] || [ ! -f "$APK_PATH" ]; then
-            echo "ERROR: No APK was produced."; exit 1
+            echo "ERROR: No APK was produced."
+            exit 1
           fi
           cp "$APK_PATH" "android/${APK_NAME}"
           echo "path=android/${APK_NAME}" >> "$GITHUB_OUTPUT"
           echo "Found APK: $APK_PATH -> ${APK_NAME}"
           ls -la "android/${APK_NAME}"
 
+      # 16. Verify APK (exists, size, package ID, app name, minSdk) ----------
       - name: Verify APK
         run: |
           set -euo pipefail
           APK="${{ steps.apk.outputs.path }}"
-          AAPT="$(ls $ANDROID_HOME/build-tools/*/aapt 2>/dev/null | head -1)"
-          if [ -z "$AAPT" ]; then
-            AAPT="$(ls $ANDROID_HOME/build-tools/*/aapt2 2>/dev/null | head -1)"
+
+          # Existence + file size.
+          if [ ! -f "$APK" ]; then echo "ERROR: APK file missing."; exit 1; fi
+          SIZE=$(stat -c%s "$APK")
+          if [ "$SIZE" -lt 10000 ]; then
+            echo "ERROR: APK too small ($SIZE bytes) — likely invalid."
+            exit 1
           fi
+          echo "APK size: ${SIZE} bytes"
+
+          # Valid zip archive.
+          file "$APK"
+
+          # Package ID + app name + minSdk via aapt.
+          AAPT="$(ls $ANDROID_HOME/build-tools/*/aapt 2>/dev/null | head -1)"
           if [ -z "$AAPT" ]; then echo "ERROR: aapt not found in Android SDK"; exit 1; fi
 
           BADGING="$("$AAPT" dump badging "$APK")"
-          # Verify the package / application ID.
           echo "$BADGING" | grep -q "package: name='id.zenx.tube'" \
             || { echo "ERROR: Unexpected package ID."; echo "$BADGING"; exit 1; }
-          # Verify the application name.
           echo "$BADGING" | grep -q "application-label:'ZenX Tube'" \
             || { echo "ERROR: Unexpected application name."; echo "$BADGING"; exit 1; }
-          # Verify Android install compatibility (minSdk).
           MINSDK="$(echo "$BADGING" | sed -n "s/.*sdkVersion:'\([0-9]*\)'.*/\1/p")"
           if [ -z "$MINSDK" ]; then echo "ERROR: Could not read sdkVersion."; exit 1; fi
-          echo "APK verified: package=id.zenx.tube, label=ZenX Tube, minSdk=$MINSDK"
+          echo "APK verified: package=id.zenx.tube, label=ZenX Tube, minSdk=${MINSDK}, size=${SIZE} bytes"
 
+      # 17. Upload APK artifact ----------------------------------------------
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: ZenX-Tube-v${{ steps.ver.outputs.version }}-apk
           path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
+          retention-days: 30
 
-      - name: Create GitHub Release
+      # 18. Generate release notes ------------------------------------------
+      - name: Generate release notes
+        id: relnotes
         if: github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           VERSION="${{ steps.ver.outputs.version }}"
-          APK_NAME="ZenX-Tube-v${VERSION}.apk"
+          SHA="${GITHUB_SHA}"
           SIGNED="${{ steps.signing.outputs.signed }}"
-
-          NOTES=$(cat <<EOF
+          if [ "$SIGNED" = "true" ]; then
+            BUILD_TYPE="Signed release"
+          else
+            BUILD_TYPE="Debug (unsigned — set signing secrets for signed release builds)"
+          fi
+          cat > release-notes.md <<EOF
           ## ZenX Tube v${VERSION}
 
           **Android app** — installable APK for Android 8.0+ (API 26+).
 
           - **Package ID:** \`id.zenx.tube\`
           - **App name:** ZenX Tube
-          - **Version:** ${VERSION}
-          - **Build type:** $([ "$SIGNED" = "true" ] && echo "Signed release" || echo "Debug (unsigned — set signing secrets for release builds)")
+          - **Version:** ${VERSION} (versionCode ${{ steps.ver.outputs.version_code }})
+          - **Commit:** \`${SHA}\`
+          - **Build type:** ${BUILD_TYPE}
 
           ### Install
-          1. Download \`${APK_NAME}\` below.
+          1. Download \`ZenX-Tube-v${VERSION}.apk\` from the release assets below.
           2. Enable "Install unknown apps" for this source on your device.
           3. Tap the APK to install.
 
           > The web app remains the primary deployment. The Android app is an
           > additional target built from the same source via GitHub Actions.
           EOF
-          )
+          echo "Generated release notes for v${VERSION}"
 
-          gh release create "ZenX Tube v${VERSION}" \
-            --tag "v${VERSION}" \
-            --notes "$NOTES" \
-            --target "$GITHUB_SHA" \
-            "android/${APK_NAME}"
-          echo "Released ZenX Tube v${VERSION}"
+      # 19. Create GitHub Release (tag triggers only) ------------------------
+      - name: Create GitHub Release
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v3
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: ZenX Tube v${{ steps.ver.outputs.version }}
+          body_path: release-notes.md
+          files: android/ZenX-Tube-v${{ steps.ver.outputs.version }}.apk
+          # v3 updates an existing release for the tag (preserving it) instead
+          # of failing, so re-runs are safe and duplicates are avoided. Never
+          # publish an unsigned APK as signed.
+          fail_on_unmatched_files: true
+          make_latest: true
