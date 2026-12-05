@@ -205,9 +205,3 @@ Kontribusi dari komunitas sangat terbuka untuk pengembangan **NextTube** (perbai
 2. Buat *branch* fitur baru (`git checkout -b feat/nama-fitur`).
 3. Pastikan kode bebas galat lint dan build (`bun run lint && bun run build`).
 4. *Commit* perubahan Anda dengan pesan yang jelas dan ajukan **Pull Request**.
-
----
-
-## Lisensi & Catatan Repositori
-
-Saat ini belum terdapat berkas `LICENSE` di direktori utama repositori dan `package.json` masih menandai `"private": true` (`"name": "ai-studio-applet"`). Jika repositori ini akan dipublikasikan secara penuh sebagai proyek open source, disarankan untuk menambahkan berkas `LICENSE` (misalnya lisensi **MIT**) serta memperbarui metadata `name` dan `private` pada `package.json`.
