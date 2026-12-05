@@ -14,7 +14,7 @@ const inFlightRequests = new Map<string, Promise<DeArrowBranding | null>>();
 const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes cache
 
 /**
- * Extracts clean 11-char YouTube ID from NextTube custom IDs (e.g. "yt-dQw4w9WgXcQ") or standard video IDs
+ * Extracts clean 11-char YouTube ID from ZenX Tube custom IDs (e.g. "yt-dQw4w9WgXcQ") or standard video IDs
  */
 export function extractCleanYouTubeId(rawId: string): string {
   if (!rawId) return '';

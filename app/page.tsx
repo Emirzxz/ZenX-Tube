@@ -28,7 +28,7 @@ export default function Home() {
   const isChannelMode = currentView === 'channel';
 
   return (
-    <div className="flex flex-col min-h-screen bg-white dark:bg-[#0f0f0f] text-gray-900 dark:text-gray-100 selection:bg-red-600 selection:text-white">
+    <div className="flex flex-col min-h-screen bg-white dark:bg-black text-gray-900 dark:text-gray-100 selection:bg-zenx-red/40 selection:text-white">
       {/* Top Navigation Bar */}
       <Navbar />
 

@@ -1,17 +1,17 @@
 {
-  "name": "next-tube",
+  "name": "zenx-tube",
   "version": "1.0.0",
   "private": false,
-  "description": "Platform streaming dan penjelajahan video modern berbasis Next.js 15, React 19, dan TypeScript dengan integrasi YouTube InnerTube, SponsorBlock, DeArrow, dan PWA.",
+  "description": "ZenX Tube — a modern, independent YouTube client built with Next.js 15, React 19, and TypeScript. Featured with YouTube InnerTube, SponsorBlock, DeArrow, floating mini-player, and full PWA support. A customized fork of Next-Tube.",
   "license": "Apache-2.0",
-  "author": "sannnproject",
-  "homepage": "https://github.com/sannnproject/Next-Tube#readme",
+  "author": "ZenX Tube (fork of Next-Tube by sannnproject)",
+  "homepage": "https://github.com/Emirzxz/ZenX-Tube#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/sannnproject/Next-Tube.git"
+    "url": "git+https://github.com/Emirzxz/ZenX-Tube.git"
   },
   "bugs": {
-    "url": "https://github.com/sannnproject/Next-Tube/issues"
+    "url": "https://github.com/Emirzxz/ZenX-Tube/issues"
   },
   "keywords": [
     "nextjs",
@@ -22,7 +22,8 @@
     "sponsorblock",
     "dearrow",
     "pwa",
-    "tailwindcss"
+    "tailwindcss",
+    "zenx"
   ],
   "scripts": {
     "dev": "next dev",

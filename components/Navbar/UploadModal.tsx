@@ -64,7 +64,7 @@ export const UploadModal: React.FC = () => {
             </div>
             <div>
               <h2 className="text-xl font-bold">Upload video</h2>
-              <p className="text-xs text-gray-500 dark:text-gray-400">Share your content to the NextTube community</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">Share your content to the ZenX Tube community</p>
             </div>
           </div>
           <button

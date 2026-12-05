@@ -52,7 +52,7 @@ export const LoginModal: React.FC = () => {
           <div className="w-12 h-9 bg-red-600 rounded-xl flex items-center justify-center shadow-md mb-3">
             <div className="w-0 h-0 border-y-[6px] border-y-transparent border-l-[12px] border-l-white ml-1" />
           </div>
-          <h2 className="text-xl font-bold">Sign in to NextTube</h2>
+          <h2 className="text-xl font-bold">Sign in to ZenX Tube</h2>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
             to like videos, comment, subscribe, and upload content
           </p>

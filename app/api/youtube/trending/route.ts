@@ -148,7 +148,7 @@ export async function GET(req: NextRequest) {
               id: `yt-${videoId}`,
               youtubeId: videoId,
               title: item.title || 'YouTube Video',
-              description: item.description || `Tonton "${item.title}" di NextTube.`,
+              description: item.description || `Tonton "${item.title}" di ZenX Tube.`,
               channelTitle: item.channel?.name || 'YouTube Creator',
               channelId: item.channel?.id || `c-${videoId}`,
               channelAvatar:

@@ -168,7 +168,7 @@ export async function searchViaInnerTube(
           title,
           description:
             v.detailedMetadataSnippets?.[0]?.snippetText?.runs?.map((r: any) => r.text).join('') ||
-            `Tonton "${title}" oleh ${channelTitle} di NextTube.`,
+            `Tonton "${title}" oleh ${channelTitle} di ZenX Tube.`,
           channelTitle,
           channelId,
           channelAvatar:
@@ -608,7 +608,7 @@ export async function searchViaInvidious(query: string, limit = 30): Promise<Inn
         signal: AbortSignal.timeout(3500),
         headers: {
           'Accept': 'application/json',
-          'User-Agent': 'Mozilla/5.0 (compatible; NextTube/2.0)',
+          'User-Agent': 'Mozilla/5.0 (compatible; ZenXTube/2.0)',
         },
       });
 

@@ -51,6 +51,10 @@ interface AppContextType {
   updateDeArrowSettings: (partial: Partial<DeArrowSettings>) => void;
   resetDeArrowSettings: () => void;
 
+  resumePosition: boolean;
+  setResumePosition: (value: boolean) => void;
+  toggleResumePosition: () => void;
+
   currentView: PageView;
   setCurrentView: (view: PageView) => void;
   previousView: PageView;
@@ -131,9 +135,9 @@ interface AppContextType {
 const DEFAULT_USER: User = {
   id: 'user-default',
   name: 'Developer Account',
-  email: 'developer@nexttube.app',
+  email: 'developer@zenxtube.app',
   avatar: '/friends/saddam.jpg',
-  handle: '@nexttube_creator',
+  handle: '@zenx_creator',
 };
 
 const INITIAL_NOTIFICATIONS: NotificationItem[] = [
@@ -202,6 +206,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isVoiceModalOpen, setIsVoiceModalOpen] = useState<boolean>(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState<boolean>(false);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState<boolean>(false);
+  const [resumePosition, setResumePositionState] = useState<boolean>(true);
   const [isLoadingVideos, setIsLoadingVideos] = useState<boolean>(true);
   const [isFetchingMore, setIsFetchingMore] = useState<boolean>(false);
   const [recommendationPage, setRecommendationPage] = useState<number>(1);
@@ -307,7 +312,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             setIsDarkMode(savedDark);
           } else {
             try {
-              const localDark = localStorage.getItem('nexttube_dark_mode');
+              const localDark = localStorage.getItem('zenx_dark_mode');
               if (localDark === 'false') {
                 setIsDarkMode(false);
               } else {
@@ -316,6 +321,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             } catch {
               setIsDarkMode(true);
             }
+          }
+
+          // Load resume-position preference
+          try {
+            const localResume = localStorage.getItem('zenx_resume_position');
+            if (localResume !== null) {
+              setResumePositionState(localResume === 'true');
+            }
+          } catch {
+            setResumePositionState(true);
           }
           if (Array.isArray(savedSearchHist)) {
             // Filter out any leftover initial mock search items
@@ -483,7 +498,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [sponsorBlockSettings, setSponsorBlockSettings] = useState<SponsorBlockSettings>(() => {
     if (typeof window !== 'undefined') {
       try {
-        const saved = localStorage.getItem('nexttube_sponsorblock_settings');
+        const saved = localStorage.getItem('zenx_sponsorblock_settings');
         if (saved) {
           const parsed = JSON.parse(saved);
           return {
@@ -506,7 +521,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const next = { ...prev, ...partial };
       if (typeof window !== 'undefined') {
         try {
-          localStorage.setItem('nexttube_sponsorblock_settings', JSON.stringify(next));
+          localStorage.setItem('zenx_sponsorblock_settings', JSON.stringify(next));
         } catch {}
       }
       return next;
@@ -524,7 +539,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
       if (typeof window !== 'undefined') {
         try {
-          localStorage.setItem('nexttube_sponsorblock_settings', JSON.stringify(next));
+          localStorage.setItem('zenx_sponsorblock_settings', JSON.stringify(next));
         } catch {}
       }
       return next;
@@ -535,7 +550,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [deArrowSettings, setDeArrowSettings] = useState<DeArrowSettings>(() => {
     if (typeof window !== 'undefined') {
       try {
-        const saved = localStorage.getItem('nexttube_dearrow_settings');
+        const saved = localStorage.getItem('zenx_dearrow_settings');
         if (saved) {
           const parsed = JSON.parse(saved);
           return {
@@ -554,7 +569,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const next = { ...prev, ...partial };
       if (typeof window !== 'undefined') {
         try {
-          localStorage.setItem('nexttube_dearrow_settings', JSON.stringify(next));
+          localStorage.setItem('zenx_dearrow_settings', JSON.stringify(next));
         } catch {}
       }
       return next;
@@ -565,7 +580,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setDeArrowSettings(DEFAULT_DEARROW_SETTINGS);
     if (typeof window !== 'undefined') {
       try {
-        localStorage.setItem('nexttube_dearrow_settings', JSON.stringify(DEFAULT_DEARROW_SETTINGS));
+        localStorage.setItem('zenx_dearrow_settings', JSON.stringify(DEFAULT_DEARROW_SETTINGS));
       } catch {}
     }
   }, []);
@@ -575,15 +590,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (isDarkMode) {
       document.documentElement.classList.add('dark');
       try {
-        localStorage.setItem('nexttube_dark_mode', 'true');
+        localStorage.setItem('zenx_dark_mode', 'true');
       } catch {}
     } else {
       document.documentElement.classList.remove('dark');
       try {
-        localStorage.setItem('nexttube_dark_mode', 'false');
+        localStorage.setItem('zenx_dark_mode', 'false');
       } catch {}
     }
   }, [isDarkMode]);
+
+  // Persist resume-position preference
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      localStorage.setItem('zenx_resume_position', JSON.stringify(resumePosition));
+    } catch {}
+  }, [resumePosition]);
+
+  const setResumePosition = useCallback((value: boolean) => {
+    setResumePositionState(value);
+  }, []);
+
+  const toggleResumePosition = useCallback(() => {
+    setResumePositionState((prev) => !prev);
+  }, []);
 
   // Load and auto-update live YouTube recommendations for Home feed
   const fetchTrendingVideos = useCallback(async (isSilent = false, category?: string, forceRefresh = false) => {
@@ -782,7 +813,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         id,
         youtubeId: ytId,
         title: 'YouTube Video',
-        description: 'Watch video seamlessly on NextTube.',
+        description: 'Watch video seamlessly on ZenX Tube.',
         channelTitle: 'YouTube Creator',
         channelId: `c-${ytId}`,
         channelAvatar: `https://picsum.photos/seed/${ytId}/100/100`,
@@ -885,8 +916,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const next = exists ? prev.filter((id) => id !== channelId) : [...prev, channelId];
       if (typeof window !== 'undefined') {
         try {
-          localStorage.setItem('nexttube_subscribedChannelIds', JSON.stringify(next));
-          localStorage.setItem('nexttube_subscriptions', JSON.stringify(next));
+          localStorage.setItem('zenx_subscribedChannelIds', JSON.stringify(next));
+          localStorage.setItem('zenx_subscriptions', JSON.stringify(next));
         } catch {}
       }
       setStoredItem('subscribedChannelIds', next);
@@ -1351,6 +1382,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setDeArrowSettings,
         updateDeArrowSettings,
         resetDeArrowSettings,
+        resumePosition,
+        setResumePosition,
+        toggleResumePosition,
       }}
     >
       {children}

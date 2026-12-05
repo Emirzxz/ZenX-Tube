@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { PageView } from '@/types';
-import { NextTubeLogo } from '@/components/Navbar/NextTubeLogo';
+import { ZenXLogo } from '@/components/Navbar/ZenXLogo';
 import { ShortsIcon } from '@/components/Icons/ShortsIcon';
 
 export const Sidebar: React.FC = () => {
@@ -232,7 +232,7 @@ export const Sidebar: React.FC = () => {
             <img src="/icon.svg" alt="App Icon" className="w-5 h-5 shrink-0 object-contain" />
             <div className="min-w-0">
               <p className="text-xs font-bold text-gray-900 dark:text-white truncate group-hover:text-red-500 transition-colors">
-                Install NextTube
+                Install ZenX Tube
               </p>
               <p className="text-[10px] text-gray-500 dark:text-gray-400 truncate">
                 Layar Utama / Desktop
@@ -243,15 +243,18 @@ export const Sidebar: React.FC = () => {
         </button>
       </div>
 
-      {/* DEVELOPER CREDIT IN SIDEBAR */}
+      {/* ABOUT / CREDITS IN SIDEBAR */}
       <div className="pt-2 px-1">
         <div className="p-2.5 bg-gray-50 dark:bg-[#181818] border border-gray-200/80 dark:border-[#282828] rounded-xl">
           <div className="flex items-center gap-1.5 mb-0.5 text-gray-500 dark:text-gray-400 font-medium text-[11px]">
             <Code2 className="w-3.5 h-3.5 text-red-500" />
-            <span>Developer</span>
+            <span>Built with</span>
           </div>
           <p className="text-xs font-semibold text-gray-900 dark:text-gray-100 truncate">
-            SANN404 FORUM GROUP
+            ZenX Tube
+          </p>
+          <p className="text-[10px] text-gray-400 dark:text-gray-500 truncate mt-0.5">
+            Fork of Next-Tube by sannnproject
           </p>
         </div>
       </div>
@@ -259,10 +262,10 @@ export const Sidebar: React.FC = () => {
       {/* FOOTER */}
       <div className="pt-4 px-3 text-[11px] text-gray-400 dark:text-gray-500 space-y-2 pb-16 md:pb-6">
         <p className="leading-relaxed">
-          Terms &bull; Privacy &bull; Safety &bull; NextTube
+          Terms &bull; Privacy &bull; Safety &bull; ZenX Tube
         </p>
         <p className="pt-1 text-gray-500 dark:text-gray-600 font-mono text-[10px]">
-          &copy; 2026 SANN404 FORUM GROUP
+          &copy; 2026 ZenX Tube &bull; Fork of Next-Tube by sannnproject
         </p>
       </div>
     </>
@@ -287,7 +290,7 @@ export const Sidebar: React.FC = () => {
           >
             {/* Header with Close and Logo */}
             <div className="flex items-center justify-between pb-3 mb-2 px-1 border-b border-gray-200 dark:border-[#272727]">
-              <NextTubeLogo size="sm" showText={true} />
+              <ZenXLogo size="sm" showText={true} />
 
               <button
                 id="close-mobile-sidebar-btn"

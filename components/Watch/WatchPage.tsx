@@ -17,6 +17,7 @@ import {
   Shield,
   Zap,
   Loader2,
+  Keyboard,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { CommentSection } from './CommentSection';
@@ -160,6 +161,7 @@ export const WatchPage: React.FC = () => {
   const [touchStartY, setTouchStartY] = useState<number | null>(null);
   const [dragOffsetY, setDragOffsetY] = useState<number>(0);
   const [isDraggingDown, setIsDraggingDown] = useState<boolean>(false);
+  const [showShortcuts, setShowShortcuts] = useState<boolean>(false);
 
   const activeVideoId = activeVideo?.id;
   const activeYoutubeId = activeVideo?.youtubeId;
@@ -335,7 +337,7 @@ export const WatchPage: React.FC = () => {
   
   const displaySubs = formatSubscriberCount(displaySubsRaw);
   const displayUploadedAt = (liveDetails?.uploadedAt && liveDetails.uploadedAt !== 'Recently') ? liveDetails.uploadedAt : activeVideo.uploadedAt;
-  const displayDescription = (liveDetails?.description && liveDetails.description !== 'Tonton video di NextTube player.') ? liveDetails.description : activeVideo.description;
+  const displayDescription = (liveDetails?.description && liveDetails.description !== 'Tonton video di ZenX Tube player.') ? liveDetails.description : activeVideo.description;
   
   const displayAvatar = (liveDetails?.channelAvatar && !isPlaceholderAvatar(liveDetails.channelAvatar))
     ? liveDetails.channelAvatar
@@ -399,6 +401,16 @@ export const WatchPage: React.FC = () => {
         </div>
 
         <button
+          id="watch-shortcuts-btn"
+          onClick={() => setShowShortcuts((v) => !v)}
+          className="p-2 rounded-full hover:bg-gray-200/70 dark:hover:bg-[#2a2a2a] text-gray-600 dark:text-gray-400 transition-colors cursor-pointer"
+          title="Pintasan papan ketik"
+          aria-label="Keyboard shortcuts"
+        >
+          <Keyboard className="w-4 h-4" />
+        </button>
+
+        <button
           onClick={minimizeWatchToPopUp}
           className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-white hidden sm:flex items-center gap-1 cursor-pointer"
         >
@@ -406,6 +418,34 @@ export const WatchPage: React.FC = () => {
           <ChevronDown className="w-3.5 h-3.5" />
         </button>
       </div>
+
+      {/* Keyboard shortcuts popover */}
+      {showShortcuts && (
+        <div
+          id="watch-shortcuts-popover"
+          className="mb-3 p-4 bg-gray-950/95 backdrop-blur-xl border border-gray-800 dark:border-[#2a2a2a] rounded-2xl shadow-2xl animate-in fade-in duration-150"
+        >
+          <div className="flex items-center gap-2 mb-3">
+            <Keyboard className="w-4 h-4 text-red-500" />
+            <h3 className="text-sm font-bold text-white">Pintasan Papan Ketik</h3>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+            {[
+              { keys: 'Space', desc: 'Play / Pause' },
+              { keys: '← / →', desc: 'Maju / Mundur 5s' },
+              { keys: '↑ / ↓', desc: 'Volume' },
+              { keys: 'F', desc: 'Fullscreen' },
+              { keys: 'M', desc: 'Bisu / Tak bisu' },
+              { keys: '0–9', desc: 'Lompat ke n×10%' },
+            ].map((sc) => (
+              <div key={sc.keys} className="flex items-center justify-between gap-2 p-2 rounded-lg bg-white/5 border border-white/10">
+                <span className="text-gray-300">{sc.desc}</span>
+                <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-white font-mono font-semibold">{sc.keys}</kbd>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="flex flex-col lg:flex-row gap-6">
         {/* MAIN COLUMN: Video Player & Details */}

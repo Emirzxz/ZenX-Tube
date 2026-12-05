@@ -28,7 +28,7 @@ import {
   Smartphone,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
-import { NextTubeLogo } from './NextTubeLogo';
+import { ZenXLogo } from './ZenXLogo';
 import { SmoothThumbnail } from '@/components/Feed/SmoothThumbnail';
 
 export const Navbar: React.FC = () => {
@@ -285,7 +285,7 @@ export const Navbar: React.FC = () => {
         </div>
       ) : null}
 
-      {/* LEFT: Menu button & NextTube Logo */}
+      {/* LEFT: Menu button & ZenX Tube Logo */}
       <div className="flex items-center gap-2 sm:gap-3">
         <button
           id="navbar-sidebar-toggle-btn"
@@ -300,9 +300,9 @@ export const Navbar: React.FC = () => {
           id="navbar-logo-btn"
           onClick={handleGoHome}
           className="flex items-center group select-none touch-manipulation focus:outline-hidden cursor-pointer"
-          aria-label="NextTube Home"
+          aria-label="ZenX Tube Home"
         >
-          <NextTubeLogo size="md" />
+          <ZenXLogo size="md" />
         </button>
       </div>
 
@@ -460,12 +460,12 @@ export const Navbar: React.FC = () => {
           <VideoPlus className="w-5 h-5" />
         </button>
 
-        {/* NextTube Apps Grid Menu (Desktop) */}
+        {/* ZenX Apps Grid Menu (Desktop) */}
         <div ref={appsMenuRef} className="relative hidden lg:block">
           <button
             id="navbar-apps-menu-btn"
             onClick={() => setIsAppsMenuOpen(!isAppsMenuOpen)}
-            title="NextTube Apps"
+            title="ZenX Apps"
             className="p-2.5 rounded-full hover:bg-gray-100 dark:hover:bg-[#272727] text-gray-700 dark:text-gray-200 transition-colors cursor-pointer"
           >
             <Grid className="w-5 h-5" />
@@ -474,14 +474,14 @@ export const Navbar: React.FC = () => {
           {isAppsMenuOpen && (
             <div className="absolute right-0 mt-2 w-64 bg-white dark:bg-[#212121] rounded-2xl shadow-xl border border-gray-200 dark:border-[#383838] py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
               <div className="px-4 py-2 border-b border-gray-100 dark:border-[#2d2d2d]">
-                <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">NextTube Services</p>
+                <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">ZenX Services</p>
               </div>
               <div className="py-1">
                 {[
-                  { name: 'NextTube Studio', icon: PlaySquare, color: 'text-red-600' },
-                  { name: 'NextTube Music', icon: Music, color: 'text-red-500' },
-                  { name: 'NextTube TV', icon: Tv, color: 'text-red-600' },
-                  { name: 'NextTube AI Copilot', icon: Sparkles, color: 'text-purple-500' },
+                  { name: 'ZenX Studio', icon: PlaySquare, color: 'text-red-600' },
+                  { name: 'ZenX Music', icon: Music, color: 'text-red-500' },
+                  { name: 'ZenX TV', icon: Tv, color: 'text-red-600' },
+                  { name: 'ZenX AI Copilot', icon: Sparkles, color: 'text-purple-500' },
                 ].map((item) => (
                   <button
                     key={item.name}

@@ -1,7 +1,7 @@
 {
-  "name": "NextTube",
-  "short_name": "NextTube",
-  "description": "Fast YouTube Client with SponsorBlock, DeArrow, Picture-in-Picture & Real Channels",
+  "name": "ZenX Tube",
+  "short_name": "ZenX",
+  "description": "ZenX Tube — a modern, dark AMOLED YouTube client with SponsorBlock, DeArrow, floating mini-player, Shorts, and PWA support.",
   "start_url": "/",
   "scope": "/",
   "id": "/",
@@ -47,7 +47,7 @@
     {
       "name": "Trending Videos",
       "short_name": "Trending",
-      "description": "View trending videos on NextTube",
+      "description": "View trending videos on ZenX Tube",
       "url": "/?view=trending",
       "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
