@@ -12,6 +12,13 @@ def keyAlias = System.getenv('ANDROID_KEY_ALIAS')
 def keyPassword = System.getenv('ANDROID_KEY_PASSWORD')
 def useReleaseSigning = keystoreFile.exists() && keystorePassword != null && keyAlias != null
 
+// Version values are driven by the release tag (passed via -PzenxVersionCode /
+// -PzenxVersionName). Compute them into locals with safe defaults so the DSL
+// calls below receive plain values (avoids chaining methods onto the setter
+// result, which returns null and triggers "Value is null").
+def versionCode = (rootProject.findProperty('zenxVersionCode') ?: '1').toString().toInteger()
+def versionName = (rootProject.findProperty('zenxVersionName') ?: '1.0').toString()
+
 android {
     namespace = "id.zenx.tube"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -19,8 +26,8 @@ android {
         applicationId "id.zenx.tube"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode (rootProject.findProperty('zenxVersionCode') ?: 1).toInteger()
-        versionName (rootProject.findProperty('zenxVersionName') ?: "1.0").toString()
+        versionCode versionCode
+        versionName versionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
