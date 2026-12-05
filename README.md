@@ -1,5 +1,5 @@
 <p align="center">
-<img src="public/logo.svg" alt="NextTube Logo" width="360" />
+<img src="https://ibb.co.com/3m5n9vCT" alt="NextTube Logo" width="360" />
 </p>
 <h1 align="center">NextTube</h1>
 <p align="center">
