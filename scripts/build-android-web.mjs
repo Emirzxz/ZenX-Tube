@@ -43,7 +43,13 @@ try {
   execSync('npx next build', {
     cwd: root,
     stdio: 'inherit',
-    env: { ...process.env, ANDROID_BUILD: 'true' },
+    env: {
+      ...process.env,
+      ANDROID_BUILD: 'true',
+      // Apply the Lightning CSS WASM fallback on Android/Termux so the
+      // static export build works there too (no-op on other platforms).
+      NODE_OPTIONS: `${process.env.NODE_OPTIONS || ''} --require=./scripts/lightningcss-wasm-shim.cjs`.trim(),
+    },
   });
 
   const indexHtml = path.join(outDir, 'index.html');
