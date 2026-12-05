@@ -364,6 +364,74 @@ server-side API routes work. If unset, the app uses the bundled static export
 
 ---
 
+## 📱 Termux (Android ARM64 / aarch64)
+
+ZenX Tube runs on **Termux** (Android ARM64) without the Lightning CSS native
+binary issue.
+
+### The problem
+
+Tailwind CSS v4 uses **Lightning CSS**, which ships a native binary per platform
+via optionalDependencies (`lightningcss-linux-x64-gnu`, etc.). There is **no**
+`android-arm64` package. Lightning CSS's resolver builds the platform string from
+`process.platform` + `process.arch`; on Termux/Android Node reports
+`process.platform === 'android'`, so it looks for a non-existent binary and
+throws:
+
+```
+Cannot find module '../lightningcss.android-arm64.node'
+```
+
+Because `@tailwindcss/node` loads Lightning CSS at startup, this breaks both
+`next dev` and `next build`.
+
+### The fix
+
+`scripts/lightningcss-wasm-shim.cjs` is a tiny `--require` hook (added to the
+`dev` and `build` scripts) that transparently redirects `require("lightningcss")`
+to the official, platform-independent **WASM** build (`lightningcss-wasm`,
+version-matched to the native `lightningcss`). The WASM build exposes the exact
+same API and produces functionally identical CSS (verified — only harmless
+floating-point noise differs in `oklab()` color channels).
+
+- **On Android/Termux:** the hook activates and uses the WASM build → builds and
+  dev server work.
+- **On Linux, macOS, Windows, and GitHub Actions:** the hook is a complete
+  **no-op** — the native binary is used exactly as before (no slowdown, no
+  behavior change).
+- No `node_modules` files are patched, no framework is downgraded, and no
+  Tailwind features are removed.
+
+### Commands in Termux
+
+```bash
+# 1. Install Node.js (use Node 20+ from Termux's package repos)
+pkg install nodejs
+
+# 2. Clone & install
+git clone https://github.com/Emirzxz/ZenX-Tube.git
+cd ZenX-Tube
+npm install
+
+# 3. Run the dev server
+npm run dev
+
+# 4. Or build for production
+npm run build
+npm run start
+```
+
+### Forcing the WASM build (optional)
+
+If you are on another platform where the native binary is unavailable, or want
+to test the fallback, force the WASM build:
+
+```bash
+ZENX_FORCE_LIGHTNINGCSS_WASM=1 npm run build
+```
+
+---
+
 ## ⚙️ Environment Variables
 
 ZenX Tube uses the keyless **InnerTube** API, so **no YouTube API key is required**. The only optional
@@ -374,6 +442,7 @@ variable is for development:
 | `DISABLE_HMR` | No | Set to `true` to disable Hot Module Replacement / file watching during development (useful in constrained environments to avoid flicker). |
 | `ZENX_WEB_URL` | No | (Android build only) Deployed web app URL the APK loads so server-side API routes work. Unset → the APK uses the bundled static export. |
 | `ANDROID_BUILD` | No | (Internal) Set to `true` by `npm run android:web` to enable the static `output: 'export'` build for Capacitor. |
+| `ZENX_FORCE_LIGHTNINGCSS_WASM` | No | (Termux/fallback) Set to `1` to force the Lightning CSS WASM build on any platform (auto-enabled on Android). |
 
 Example (`.env.local`):
 ```bash
