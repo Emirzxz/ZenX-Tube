@@ -88,6 +88,7 @@ rebrand, a distinctive dark AMOLED interface, and a set of product-focused enhan
 | Icons & Utilities | `lucide-react`, `clsx`, `tailwind-merge`, `class-variance-authority` | Vector icons and dynamic class composition |
 | Data & Scraping | Custom InnerTube client, `youtube-sr` `^4.3.12` | Metadata, search, trending, and detail retrieval |
 | Media | `sharp` | Icon/asset generation |
+| Mobile Packaging | Capacitor `^8.6.0` (`@capacitor/android`, `@capacitor/core`, `@capacitor/app`) | Wraps the web app as an installable Android APK (additional target) |
 | Runtime | Node.js / npm | Dependency management and execution |
 
 ---
@@ -223,12 +224,143 @@ npm run start
 | `npm run start` | Serve the production build |
 | `npm run lint` | Run ESLint across the project |
 | `npm run clean` | Clear the Next.js build cache |
+| `npm run android:web` | Build the static web bundle used by the Android (Capacitor) app |
+| `npm run android:sync` | Rebuild the web bundle and sync it into the Android project |
+| `npm run android:add` | Rebuild the web bundle and add the Android platform |
+| `npm run android:open` | Open the Android project in Android Studio |
+| `npm run android:build:debug` | Build a debug APK locally (`android/app/build/outputs/apk/debug/`) |
+| `npm run android:build:release` | Build a release APK locally (signed if a keystore is configured) |
 
 ### Regenerating brand icons
 The ZenX logo and PWA icons are generated from a single vector master:
 ```bash
 node scripts/generate-zenx-icons.mjs
 ```
+
+---
+
+## 📲 Android App
+
+ZenX Tube ships as a web app (the **primary** deployment) and, additionally, as an
+installable **Android app** built with [Capacitor](https://capacitorjs.com/). The
+Android app wraps the same Next.js source — there is no separate rewrite.
+
+> **Architecture note.** ZenX Tube relies on server-side Route Handlers
+> (`/api/youtube/*`, `/api/dearrow/*`, `/api/sponsorblock`) that scrape YouTube /
+> call external APIs and cannot run in a browser. The Android app therefore loads
+> the **deployed web app** inside a WebView so those API routes keep working. A
+> bundled static export is included as an offline fallback. The web app stays
+> fully functional and unchanged.
+
+### Install the APK
+
+1. Download the latest `ZenX-Tube-v<version>.apk` from the [Releases](../../releases) page.
+2. On your device, allow **"Install unknown apps"** for the browser/file manager you
+   used to download it.
+3. Tap the APK to install. Requires **Android 8.0+ (API 26+)**.
+
+- **Package ID:** `id.zenx.tube`
+- **App name:** ZenX Tube
+
+### Build locally
+
+Prerequisites: Node.js 22+, Java 17, and the Android SDK (with platform 36 and
+build-tools 35.0.0).
+
+```bash
+# 1. Build the static web bundle and sync it into the Android project
+npm run android:sync
+
+# 2. (Optional) point the app at a deployed web app so API routes work
+export ZENX_WEB_URL="https://your-zenx-tube.example"
+npm run android:sync
+
+# 3. Build a debug APK
+npm run android:build:debug
+#   -> android/app/build/outputs/apk/debug/app-debug.apk
+
+# 4. Or build a release APK (signed only if a keystore is provided, see below)
+npm run android:build:release
+#   -> android/app/build/outputs/apk/release/app-release.apk
+```
+
+To develop in Android Studio: `npm run android:open`.
+
+### How the web bundle is produced
+
+`npm run android:web` (`scripts/build-android-web.mjs`) runs a Next.js **static
+export** build (`output: 'export'`, enabled via the `ANDROID_BUILD` env var in
+`next.config.ts`). Route Handlers are incompatible with static export, so the
+script temporarily moves `app/api/` aside, builds, and restores it — the API
+route modules are self-contained and not imported elsewhere, so this is safe.
+The resulting `out/` directory is Capacitor's `webDir`.
+
+### GitHub Actions — automated releases
+
+The workflow [`.github/workflows/android-release.yml`](.github/workflows/android-release.yml)
+builds and publishes an APK automatically:
+
+- **Triggers:** pushing a version tag (`v*`, e.g. `v1.0.0`) or a manual
+  `workflow_dispatch`.
+- **Steps:** install Node.js + Java + Android SDK → install dependencies → build
+  the web bundle → sync into Android → build the APK → verify it → upload the
+  APK artifact → create a GitHub Release (on tag triggers) and attach the APK.
+- **Naming:** APK `ZenX-Tube-v<version>.apk`; release title `ZenX Tube v<version>`.
+- **Verification:** the workflow fails if no APK is produced, and asserts the
+  package ID (`id.zenx.tube`), the application name (`ZenX Tube`), and a valid
+  `minSdk`, so an incomplete/invalid release is never published.
+
+#### Manual run
+
+Go to **Actions → Android Release → Run workflow**, enter a version (e.g. `1.0.0`)
+and optionally the deployed web app URL. The APK artifact is uploaded (a release
+is created automatically only for tag-triggered runs).
+
+### Versioning & release
+
+1. Bump the version in `package.json` (used as a fallback) — or just rely on the tag.
+2. Push a version tag:
+   ```bash
+   git tag v1.0.0
+   git push origin v1.0.0
+   ```
+   This auto-triggers the workflow, which builds, verifies, and publishes
+   `ZenX-Tube-v1.0.0.apk` to a GitHub Release titled **ZenX Tube v1.0.0**.
+
+The APK's `versionName` is taken from the tag (e.g. `1.0.0`); `versionCode` is
+derived automatically (`major*10000 + minor*100 + patch`).
+
+### Signing configuration (optional)
+
+Release APKs are **signed** when signing secrets are configured, otherwise a
+**debug APK** is produced. Set the following GitHub Actions **secrets** (all
+optional; never commit or log them):
+
+| Secret | Description |
+| :--- | :--- |
+| `ANDROID_KEYSTORE_BASE64` | Base64-encoded contents of your signing keystore (`keystore.jks`) |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Key alias |
+| `ANDROID_KEY_PASSWORD` | Key password |
+
+**Generate a keystore:**
+```bash
+keytool -genkeypair -v \
+  -keystore android/keystore.jks \
+  -storetype JKS \
+  -keyalg RSA -keysize 2048 \
+  -validity 10000 \
+  -alias zenx
+```
+Then base64-encode it and add the four secrets above. With no secrets set, the
+workflow builds a debug APK (still installable, but unsigned for release).
+
+### Pointing the APK at your web app
+
+Set the **`ZENX_WEB_URL`** GitHub Actions *variable* (or pass `web_url` on a
+manual run) to the deployed web app URL. The Android app loads that URL so the
+server-side API routes work. If unset, the app uses the bundled static export
+(offline fallback).
 
 ---
 
@@ -240,6 +372,8 @@ variable is for development:
 | Variable | Required | Description |
 | :--- | :--- | :--- |
 | `DISABLE_HMR` | No | Set to `true` to disable Hot Module Replacement / file watching during development (useful in constrained environments to avoid flicker). |
+| `ZENX_WEB_URL` | No | (Android build only) Deployed web app URL the APK loads so server-side API routes work. Unset → the APK uses the bundled static export. |
+| `ANDROID_BUILD` | No | (Internal) Set to `true` by `npm run android:web` to enable the static `output: 'export'` build for Capacitor. |
 
 Example (`.env.local`):
 ```bash
