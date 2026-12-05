@@ -21,6 +21,7 @@ import {
 import { VideoCard } from './VideoCard';
 import { VideoCardSkeleton } from './VideoCardSkeleton';
 import { ShortsShelf } from './ShortsShelf';
+import { ContinueWatching } from './ContinueWatching';
 import { useApp } from '@/context/AppContext';
 import { Video } from '@/types';
 import { filterFreshVideos } from '@/lib/video-freshness';
@@ -77,7 +78,7 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
         id,
         youtubeId: rawId,
         title: 'YouTube Video',
-        description: 'Watch video seamlessly on NextTube.',
+        description: 'Watch video seamlessly on ZenX Tube.',
         channelTitle: 'YouTube Creator',
         channelId: `c-${rawId}`,
         channelAvatar: `https://picsum.photos/seed/${rawId}/100/100`,
@@ -344,7 +345,10 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
       ) : displayedVideos.length > 0 ? (
         <div className="flex flex-col gap-8">
           {currentView === 'home' && !searchQuery && shorts && shorts.length > 0 ? (
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-8">
+              {/* Continue Watching shelf (persistent playback positions) */}
+              <ContinueWatching />
+
               {/* Top batch of home videos */}
               <div
                 id="video-grid-list-top"

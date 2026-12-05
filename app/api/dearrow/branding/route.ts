@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
       signal: controller.signal,
       headers: {
         'Accept': 'application/json',
-        'User-Agent': 'NextTube/2.5.0 (DeArrow-Client)',
+        'User-Agent': 'ZenXTube/2.5.0 (DeArrow-Client)',
       },
       next: { revalidate: 300 }, // Cache on server for 5 minutes
     });

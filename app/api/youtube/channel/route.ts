@@ -360,7 +360,7 @@ export async function GET(request: NextRequest) {
           subscribers: '250K+',
           verified: true,
           videosCount: 42,
-          description: `Channel resmi ${fallbackTitle} di NextTube.`,
+          description: `Channel resmi ${fallbackTitle} di ZenX Tube.`,
           joinedDate: 'Bergabung di YouTube',
           viewsCount: '15.000.000 kali ditonton',
         },

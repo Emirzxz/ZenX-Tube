@@ -14,7 +14,7 @@ export default function Error({
   }, [error]);
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-white dark:bg-[#0f0f0f] text-gray-900 dark:text-white p-4">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-white dark:bg-black text-gray-900 dark:text-white p-4">
       <h2 className="text-2xl font-bold mb-2">Terjadi Kesalahan</h2>
       <p className="text-gray-500 dark:text-gray-400 mb-6 text-sm text-center max-w-md">
         Kami mengalami kendala saat memuat konten. Silakan muat ulang halaman.

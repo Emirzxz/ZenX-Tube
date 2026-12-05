@@ -1,17 +1,17 @@
 {
-  "name": "next-tube",
+  "name": "zenx-tube",
   "version": "1.0.0",
   "private": false,
-  "description": "Platform streaming dan penjelajahan video modern berbasis Next.js 15, React 19, dan TypeScript dengan integrasi YouTube InnerTube, SponsorBlock, DeArrow, dan PWA.",
+  "description": "ZenX Tube — a modern, independent YouTube client built with Next.js 15, React 19, and TypeScript. Featured with YouTube InnerTube, SponsorBlock, DeArrow, floating mini-player, and full PWA support. A customized fork of Next-Tube.",
   "license": "Apache-2.0",
-  "author": "sannnproject",
-  "homepage": "https://github.com/sannnproject/Next-Tube#readme",
+  "author": "ZenX Tube (fork of Next-Tube by sannnproject)",
+  "homepage": "https://github.com/Emirzxz/ZenX-Tube#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/sannnproject/Next-Tube.git"
+    "url": "git+https://github.com/Emirzxz/ZenX-Tube.git"
   },
   "bugs": {
-    "url": "https://github.com/sannnproject/Next-Tube/issues"
+    "url": "https://github.com/Emirzxz/ZenX-Tube/issues"
   },
   "keywords": [
     "nextjs",
@@ -22,16 +22,26 @@
     "sponsorblock",
     "dearrow",
     "pwa",
-    "tailwindcss"
+    "tailwindcss",
+    "zenx"
   ],
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "clean": "next clean"
+    "clean": "next clean",
+    "android:web": "node scripts/build-android-web.mjs",
+    "android:sync": "npm run android:web && npx cap sync android",
+    "android:add": "npm run android:web && npx cap add android",
+    "android:open": "npx cap open android",
+    "android:build:debug": "npm run android:sync && cd android && ./gradlew assembleDebug",
+    "android:build:release": "npm run android:sync && cd android && ./gradlew assembleRelease"
   },
   "dependencies": {
+    "@capacitor/android": "^8.6.0",
+    "@capacitor/app": "^8.1.0",
+    "@capacitor/core": "^8.6.0",
     "@google/genai": "^2.4.0",
     "@hookform/resolvers": "^5.2.1",
     "autoprefixer": "^10.4.21",
@@ -48,6 +58,7 @@
     "youtube-sr": "^4.3.12"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.6.0",
     "@tailwindcss/postcss": "4.1.11",
     "@tailwindcss/typography": "^0.5.19",
     "@types/node": "^20",

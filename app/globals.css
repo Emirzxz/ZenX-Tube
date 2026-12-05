@@ -2,6 +2,34 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ==========================================================================
+   ZenX Tube — Global Design System
+   Dark AMOLED · black & charcoal surfaces · white typography · red accent
+   ========================================================================== */
+
+:root {
+  /* ZenX brand accent */
+  --zenx-red: #ff1e27;
+  --zenx-red-bright: #ff3b52;
+  --zenx-red-deep: #d4001a;
+
+  /* Surfaces (light theme) */
+  --zenx-bg: #ffffff;
+  --zenx-surface: #f7f7f8;
+  --zenx-surface-2: #ffffff;
+  --zenx-border: #e7e7ea;
+  --zenx-text: #0f0f0f;
+  --zenx-text-muted: #6b6b73;
+
+  /* Dark AMOLED theme */
+  --zenx-bg-dark: #000000;
+  --zenx-surface-dark: #0f0f0f;
+  --zenx-surface-2-dark: #181818;
+  --zenx-border-dark: #262626;
+  --zenx-text-dark: #ffffff;
+  --zenx-text-muted-dark: #a1a1aa;
+}
+
 /* Hide scrollbar lines universally across all layouts, drawers, sidebars, and containers */
 *,
 *::before,
@@ -20,9 +48,74 @@ html,
 body {
   scrollbar-width: none !important;
   -ms-overflow-style: none !important;
+  scroll-behavior: smooth;
 }
 
-/* Base theme transitions */
+/* Base theme + AMOLED background */
 body {
-  transition: background-color 0.2s ease, color 0.2s ease;
+  background-color: var(--zenx-bg);
+  color: var(--zenx-text);
+  transition: background-color 0.25s ease, color 0.25s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dark body {
+  background-color: var(--zenx-bg-dark);
+}
+
+/* Brand text selection */
+::selection {
+  background: rgba(255, 30, 39, 0.35);
+  color: #ffffff;
+}
+
+/* Refined, unobtrusive focus ring for accessibility */
+:focus-visible {
+  outline: 2px solid var(--zenx-red-bright);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Subtle, performant entrance animation for view transitions */
+@keyframes zenx-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.zenx-enter {
+  animation: zenx-fade-up 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Gentle red glow utility for hero/accent elements */
+.zenx-glow {
+  box-shadow: 0 0 0 1px rgba(255, 30, 39, 0.4), 0 8px 40px -8px rgba(255, 30, 39, 0.5);
+}
+
+/* Frosted glass surface used by top bars and floating elements */
+.zenx-glass {
+  background: rgba(15, 15, 15, 0.72);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+}
+
+.dark .zenx-glass {
+  background: rgba(0, 0, 0, 0.72);
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }

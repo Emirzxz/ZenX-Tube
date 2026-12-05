@@ -81,7 +81,7 @@ async function searchLiveReplaysViaHTML(query: string, limit = 20) {
           title,
           description:
             video.detailedMetadataSnippets?.[0]?.snippetText?.runs?.map((r: any) => r.text).join('') ||
-            `Replay siaran langsung "${title}" di NextTube.`,
+            `Replay siaran langsung "${title}" di ZenX Tube.`,
           channelTitle,
           channelId,
           channelAvatar,
@@ -145,7 +145,7 @@ export async function GET(req: NextRequest) {
             id: `yt-${v.id}`,
             youtubeId: v.id!,
             title: v.title || 'Live Stream Replay',
-            description: v.description || `Replay siaran langsung ${v.title} di NextTube.`,
+            description: v.description || `Replay siaran langsung ${v.title} di ZenX Tube.`,
             channelTitle: v.channel?.name || channel,
             channelId: v.channel?.id || `c-${v.id}`,
             channelAvatar:

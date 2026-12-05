@@ -1,5 +1,5 @@
-// NextTube Service Worker for PWA Support
-const CACHE_NAME = 'nexttube-cache-v2';
+// ZenX Tube Service Worker for PWA Support
+const CACHE_NAME = 'zenx-cache-v2';
 const STATIC_ASSETS = [
   '/',
   '/manifest.json',
@@ -8,7 +8,7 @@ const STATIC_ASSETS = [
   '/maskable-icon-192.png',
   '/maskable-icon-512.png',
   '/apple-touch-icon.png',
-  '/nexttube-logo.png',
+  '/zenx-logo.png',
   '/icon.svg',
 ];
 

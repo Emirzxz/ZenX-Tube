@@ -4,7 +4,7 @@ import { AppProvider } from '@/context/AppContext';
 import { PWARegister } from '@/components/PWA/PWARegister';
 
 export const viewport: Viewport = {
-  themeColor: '#0f0f0f',
+  themeColor: '#000000',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
@@ -12,13 +12,19 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'NextTube - Modern Video Sharing & Streaming Platform',
-  description: 'NextTube is a modern YouTube client with SponsorBlock, DeArrow, Picture-in-Picture, real channel profiles, and progressive web app capabilities.',
+  title: {
+    default: 'ZenX Tube — Modern Video Streaming',
+    template: '%s · ZenX Tube',
+  },
+  description:
+    'ZenX Tube is a polished, independent YouTube alternative with a dark AMOLED interface, SponsorBlock, DeArrow, Shorts, subscriptions, floating mini-player, persistent playback, and full PWA support.',
   manifest: '/manifest.json',
   icons: {
     icon: [
-      { url: '/icon.svg', type: 'image/svg+xml' },
-      { url: '/nexttube-logo.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon.svg', type: 'image/svg+xml', sizes: 'any' },
+      { url: '/favicon.ico', sizes: '16x16 32x32 48x48', type: 'image/x-icon' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
     ],
     apple: [
       { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
@@ -28,7 +34,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'NextTube',
+    title: 'ZenX Tube',
   },
 };
 
@@ -40,7 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           dangerouslySetInnerHTML={{
             __html: `
               try {
-                const dark = localStorage.getItem('nexttube_dark_mode');
+                const dark = localStorage.getItem('zenx_dark_mode');
                 if (dark === 'false') {
                   document.documentElement.classList.remove('dark');
                 } else {
@@ -53,7 +59,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
       </head>
-      <body className="bg-white dark:bg-[#0f0f0f] text-gray-900 dark:text-gray-100 antialiased min-h-screen transition-colors font-sans selection:bg-red-500 selection:text-white">
+      <body className="bg-white dark:bg-black text-gray-900 dark:text-gray-100 antialiased min-h-screen transition-colors font-sans selection:bg-zenx-red/40 selection:text-white">
         <AppProvider>
           {children}
           <PWARegister />

@@ -575,7 +575,7 @@ export const ChannelView: React.FC = () => {
                   if (navigator.share) {
                     navigator.share({
                       title: channel.title,
-                      text: `Check out ${channel.title} on NextTube!`,
+                      text: `Check out ${channel.title} on ZenX Tube!`,
                       url: window.location.href,
                     }).catch(() => {});
                   } else {
@@ -702,7 +702,7 @@ export const ChannelView: React.FC = () => {
                       {featuredVideo.title}
                     </h3>
                     <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-2 line-clamp-2">
-                      {featuredVideo.description || 'Stream and learn directly on NextTube with full SponsorBlock and DeArrow support.'}
+                      {featuredVideo.description || 'Stream and learn directly on ZenX Tube with full SponsorBlock and DeArrow support.'}
                     </p>
                     <div className="flex items-center gap-3 text-xs text-gray-400 dark:text-gray-500 mt-3 font-medium">
                       <span>{new Intl.NumberFormat().format(featuredVideo.views)} views</span>
@@ -1100,7 +1100,7 @@ export const ChannelView: React.FC = () => {
                 <div>
                   <h3 className="text-base font-bold text-gray-900 dark:text-white mb-2">Description</h3>
                   <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-line">
-                    {channel.description || 'Welcome to the official NextTube channel. Discover high-definition videos, insightful tutorials, and real-time live content.'}
+                    {channel.description || 'Welcome to the official ZenX Tube channel. Discover high-definition videos, insightful tutorials, and real-time live content.'}
                   </p>
                 </div>
 
@@ -1169,7 +1169,7 @@ export const ChannelView: React.FC = () => {
             </div>
 
             <div className="mt-4 space-y-4 text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
-              <p>{channel.description || 'Official NextTube Creator channel.'}</p>
+              <p>{channel.description || 'Official ZenX Tube Creator channel.'}</p>
 
               <div className="pt-4 border-t border-gray-200 dark:border-[#2f2f2f] space-y-2">
                 <h4 className="font-bold text-gray-900 dark:text-white text-xs uppercase tracking-wider">Channel details</h4>

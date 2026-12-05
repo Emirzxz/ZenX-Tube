@@ -57,7 +57,7 @@ function getLiveStartTime(videoId: string, uploadedAt?: string): number {
 
   if (typeof window !== 'undefined') {
     try {
-      const stored = sessionStorage.getItem(`nexttube_live_start_${videoId}`);
+      const stored = sessionStorage.getItem(`zenx_live_start_${videoId}`);
       if (stored) {
         const val = parseInt(stored, 10);
         if (!isNaN(val) && val > 0 && val <= Date.now()) {
@@ -74,7 +74,7 @@ function getLiveStartTime(videoId: string, uploadedAt?: string): number {
   liveStartTimeCache.set(videoId, calculated);
   if (typeof window !== 'undefined') {
     try {
-      sessionStorage.setItem(`nexttube_live_start_${videoId}`, calculated.toString());
+      sessionStorage.setItem(`zenx_live_start_${videoId}`, calculated.toString());
     } catch {
       // ignore
     }

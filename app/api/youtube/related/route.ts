@@ -79,7 +79,7 @@ async function scrapeRelatedFromWatchPage(videoId: string) {
         id: `yt-${vId}`,
         youtubeId: vId,
         title,
-        description: `Watch "${title}" by ${channelTitle} on NextTube.`,
+        description: `Watch "${title}" by ${channelTitle} on ZenX Tube.`,
         channelTitle,
         channelId,
         channelAvatar:
@@ -156,7 +156,7 @@ async function searchRelatedViaHTML(query: string, currentVideoId: string, limit
             id: `yt-${vId}`,
             youtubeId: vId,
             title,
-            description: `Watch "${title}" by ${channelTitle} on NextTube.`,
+            description: `Watch "${title}" by ${channelTitle} on ZenX Tube.`,
             channelTitle,
             channelId:
               v.ownerText?.runs?.[0]?.navigationEndpoint?.browseEndpoint?.browseId ||
@@ -241,7 +241,7 @@ export async function GET(req: NextRequest) {
             id: `yt-${item.id}`,
             youtubeId: item.id,
             title: item.title,
-            description: item.description || `Watch "${item.title}" by ${item.channel?.name || 'creator'} on NextTube.`,
+            description: item.description || `Watch "${item.title}" by ${item.channel?.name || 'creator'} on ZenX Tube.`,
             channelTitle: item.channel?.name || channelTitle || 'YouTube Creator',
             channelId: item.channel?.id || `c-${item.channel?.name?.replace(/\s+/g, '-').toLowerCase() || item.id}`,
             channelAvatar: item.channel?.icon?.url || `https://picsum.photos/seed/${encodeURIComponent(item.channel?.name || item.id || 'creator')}/100/100`,

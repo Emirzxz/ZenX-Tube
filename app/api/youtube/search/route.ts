@@ -121,7 +121,7 @@ async function searchViaYouTubeHTML(query: string, limit = 40) {
         title,
         description:
           video.detailedMetadataSnippets?.[0]?.snippetText?.runs?.map((r: any) => r.text).join('') ||
-          `Tonton video "${title}" di NextTube.`,
+          `Tonton video "${title}" di ZenX Tube.`,
         channelTitle,
         channelId,
         channelAvatar,
@@ -205,7 +205,7 @@ export async function GET(req: NextRequest) {
       id: `yt-${directVideoId}`,
       youtubeId: directVideoId,
       title: `YouTube Video (${directVideoId})`,
-      description: `Watch this video directly on NextTube player with real-time comments, share, and like controls.`,
+      description: `Watch this video directly on ZenX Tube player with real-time comments, share, and like controls.`,
       channelTitle: 'YouTube Creator',
       channelId: `c-${directVideoId}`,
       channelAvatar: `https://picsum.photos/seed/${directVideoId}/100/100`,
@@ -316,7 +316,7 @@ export async function GET(req: NextRequest) {
               id,
               youtubeId: item.id,
               title: item.title,
-              description: item.description || `Tonton "${item.title}" di NextTube.`,
+              description: item.description || `Tonton "${item.title}" di ZenX Tube.`,
               channelTitle: item.channel?.name || 'YouTube Creator',
               channelId: item.channel?.id || `c-${item.id}`,
               channelAvatar:

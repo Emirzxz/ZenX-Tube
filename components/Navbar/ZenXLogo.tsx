@@ -2,13 +2,13 @@
 
 import React from 'react';
 
-interface NextTubeLogoProps {
+interface ZenXLogoProps {
   size?: 'xs' | 'sm' | 'md' | 'lg';
   showText?: boolean;
   className?: string;
 }
 
-export const NextTubeLogo: React.FC<NextTubeLogoProps> = ({
+export const ZenXLogo: React.FC<ZenXLogoProps> = ({
   size = 'md',
   showText = true,
   className = '',
@@ -29,22 +29,21 @@ export const NextTubeLogo: React.FC<NextTubeLogoProps> = ({
 
   return (
     <div className={`flex items-center gap-1.5 sm:gap-2 select-none ${className}`}>
-      {/* Precision Logo Icon */}
+      {/* ZenX brand icon */}
       <div className={`relative ${iconSizeClasses[size]} shrink-0 flex items-center justify-center`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/nexttube-logo.png"
-          alt="NextTube Logo"
+          src="/zenx-logo.png"
+          alt="ZenX Tube Logo"
           className="w-full h-full object-contain filter drop-shadow-xs hover:scale-105 transition-transform duration-200"
         />
       </div>
 
       {showText && (
         <span className={`${textSizeClasses[size]} text-gray-900 dark:text-white flex items-center leading-none font-bold`}>
-          Next<span className="text-[#FF1E27]">Tube</span>
+          Zen<span className="text-[#FF1E27]">X</span>
         </span>
       )}
     </div>
   );
 };
-

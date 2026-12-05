@@ -48,12 +48,12 @@ export const PWARegister = () => {
         navigator.serviceWorker
           .register('/sw.js', { scope: '/' })
           .then((registration) => {
-            console.log('NextTube PWA ServiceWorker registered with scope:', registration.scope);
+            console.log('ZenX Tube PWA ServiceWorker registered with scope:', registration.scope);
             // Update SW if available
             registration.update().catch(() => {});
           })
           .catch((error) => {
-            console.warn('NextTube PWA ServiceWorker registration failed:', error);
+            console.warn('ZenX Tube PWA ServiceWorker registration failed:', error);
           });
       };
 
@@ -116,11 +116,11 @@ export const PWARegister = () => {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/icon-192.png"
-              alt="NextTube App Icon"
+              alt="ZenX Tube App Icon"
               className="w-9 h-9 shrink-0 object-contain rounded-xl shadow-xs"
             />
             <div className="min-w-0">
-              <h4 className="text-xs font-bold text-gray-900 dark:text-white truncate">Install NextTube App</h4>
+              <h4 className="text-xs font-bold text-gray-900 dark:text-white truncate">Install ZenX Tube App</h4>
               <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">Fast, lightweight &amp; ad-free player</p>
             </div>
           </div>
@@ -154,9 +154,9 @@ export const PWARegister = () => {
             <div className="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-[#2d2d2d]">
               <div className="flex items-center gap-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/icon-192.png" alt="NextTube" className="w-10 h-10 object-contain rounded-2xl shadow-xs" />
+                <img src="/icon-192.png" alt="ZenX Tube" className="w-10 h-10 object-contain rounded-2xl shadow-xs" />
                 <div>
-                  <h3 className="font-bold text-gray-900 dark:text-white text-base">Install NextTube</h3>
+                  <h3 className="font-bold text-gray-900 dark:text-white text-base">Install ZenX Tube</h3>
                   <p className="text-xs text-gray-500 dark:text-gray-400">Progressive Web App (PWA)</p>
                 </div>
               </div>
@@ -171,7 +171,7 @@ export const PWARegister = () => {
             {/* Content */}
             <div className="py-4 space-y-4">
               <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
-                Nikmati NextTube seperti aplikasi native tanpa iklan dan tanpa boros kuota:
+                Nikmati ZenX Tube seperti aplikasi native tanpa iklan dan tanpa boros kuota:
               </p>
 
               <div className="space-y-2 text-xs text-gray-700 dark:text-gray-300">
@@ -213,7 +213,7 @@ export const PWARegister = () => {
                     <span>Cara Install di Android / Chrome / Windows / Mac:</span>
                   </div>
                   <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
-                    Klik tombol <b>Install Sekarang</b> di bawah ini, atau buka menu browser (titik 3 di kanan atas) &gt; pilih <b>&quot;Install NextTube&quot;</b> / <b>&quot;Tambahkan ke Layar Utama&quot;</b>.
+                    Klik tombol <b>Install Sekarang</b> di bawah ini, atau buka menu browser (titik 3 di kanan atas) &gt; pilih <b>&quot;Install ZenX Tube&quot;</b> / <b>&quot;Tambahkan ke Layar Utama&quot;</b>.
                   </p>
                 </div>
               )}

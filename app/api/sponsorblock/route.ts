@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
     const res = await fetch(url, {
       method: 'GET',
       headers: {
-        'User-Agent': 'NextTube/2.5.0 (https://nexttube.app)',
+        'User-Agent': 'ZenXTube/2.5.0 (https://zenxtube.app)',
         Accept: 'application/json',
       },
       signal: controller.signal,

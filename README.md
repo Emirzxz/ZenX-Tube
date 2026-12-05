@@ -1,207 +1,410 @@
 <p align="center">
-<img src="public/logo.svg"  alt="NextTube Logo" width="360" />
+<img src="public/logo.svg" alt="ZenX Tube Logo" width="360" />
 </p>
-<h1 align="center">NextTube</h1>
+
+<h1 align="center">ZenX Tube</h1>
 <p align="center">
-Platform streaming dan penjelajahan video modern berbasis <strong>Next.js 15</strong>, <strong>React 19</strong>, dan <strong>TypeScript</strong> dengan integrasi <strong>YouTube InnerTube</strong>, <strong>SponsorBlock</strong>, <strong>DeArrow</strong>, <strong>Floating Mini Player</strong>, serta dukungan penuh <strong>PWA</strong>.
+A polished, independent YouTube alternative with a dark <strong>AMOLED</strong> interface, built on
+<strong>Next.js 15</strong>, <strong>React 19</strong>, and <strong>TypeScript</strong>. Featuring
+<strong>YouTube InnerTube</strong>, <strong>SponsorBlock</strong>, <strong>DeArrow</strong>, a floating
+mini-player, persistent playback, and full <strong>PWA</strong> support.
 </p>
+
 <p align="center">
 <img src="https://img.shields.io/badge/TypeScript-100%25-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript 100%" />
 <img src="https://img.shields.io/badge/Next.js-15.4.9-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js 15" />
 <img src="https://img.shields.io/badge/React-19.2.1-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React 19" />
 <img src="https://img.shields.io/badge/Tailwind_CSS-v4.1-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" />
-<img src="https://img.shields.io/badge/Bun-Lockfile-FBF0DF?style=for-the-badge&logo=bun&logoColor=black" alt="Bun" />
-<img src="https://img.shields.io/badge/PWA-Ready-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white" alt="PWA Ready" />
+<img src="https://img.shields.io/badge/PWA-Ready-FF1E27?style=for-the-badge&logo=pwa&logoColor=white" alt="PWA Ready" />
 </p>
+
 <p align="center">
 <img src="https://img.shields.io/badge/SponsorBlock-Auto_Skip-FF0000?style=flat-square&logo=youtube&logoColor=white" alt="SponsorBlock" />
 <img src="https://img.shields.io/badge/DeArrow-Anti_Clickbait-FF6B00?style=flat-square" alt="DeArrow" />
-<img src="https://img.shields.io/github/stars/sannnproject/Next-Tube?style=flat-square&color=gold" alt="GitHub Stars" />
-<img src="https://img.shields.io/github/forks/sannnproject/Next-Tube?style=flat-square" alt="GitHub Forks" />
-<img src="https://img.shields.io/github/issues/sannnproject/Next-Tube?style=flat-square" alt="GitHub Issues" />
-<img src="https://img.shields.io/github/last-commit/sannnproject/Next-Tube?style=flat-square" alt="Last Commit" />
+<img src="https://img.shields.io/badge/License-Apache--2.0-blue?style=flat-square" alt="Apache 2.0" />
 </p>
 
 ---
 
-**NextTube** adalah aplikasi web klien streaming video sumber terbuka yang dirancang untuk memberikan pengalaman menonton yang cepat, bebas gangguan, dan ramah privasi. Seluruh antarmuka dan logika backend dibangun **100% menggunakan TypeScript** di atas **Next.js App Router**, memadukan pengambilan data YouTube tanpa kunci API resmi melalui **InnerTube API** dan fallback bertingkat, pemutar berbasis `youtube-nocookie.com`, serta penyimpanan lokal persisten di browser.
+**ZenX Tube** is a modern, open-source video streaming and browsing client designed to deliver a fast,
+distraction-free, privacy-friendly viewing experience. The entire interface and backend logic are built
+**100% in TypeScript** on top of the **Next.js App Router**, combining keyless YouTube data retrieval via
+the **InnerTube API** with layered fallbacks, a `youtube-nocookie.com` player, and persistent local
+storage in the browser.
+
+ZenX Tube is a **customized fork of Next-Tube** — it builds upon that excellent project with a complete
+rebrand, a distinctive dark AMOLED interface, and a set of product-focused enhancements.
 
 ---
 
-## Fitur Utama
+## ✨ Features
 
-- **Streaming & Penjelajahan Lengkap**: Beranda berbasis kategori (`CategoryBar` + `VideoGrid`), halaman tonton (`WatchPage`), tampilan kanal (`ChannelView`), langganan (`SubscriptionsView`), dan umpan video pendek vertikal (`ShortsView` + `ShortsCommentsModal`).
-- **SponsorBlock Terintegrasi**: Melewati segmen `sponsor`, `intro`, dan `outro` secara otomatis (dengan opsi tambahan `selfpromo`, `interaction`, `music_offtopic`, `preview`, dan `filler`), lengkap dengan penanda segmen di timeline dan tombol **Undo** selama 4,5 detik.
-- **DeArrow Anti-Clickbait**: Mengganti judul dan thumbnail clickbait dengan judul serta cuplikan komunitas pilihan suara terbanyak melalui API DeArrow.
-- **Floating Mini Player**: Melanjutkan pemutaran video di jendela mengambang saat pengguna menelusuri halaman lain tanpa memuat ulang iframe.
-- **Pencarian Suara & Saran Kata Kunci**: Mendukung *voice search* (`VoiceSearchModal`) dan *autocomplete* pencarian melalui `/api/youtube/suggest`.
-- **Penyimpanan Offline-First (IndexedDB + `localStorage`)**: Riwayat tontonan, *Watch Later*, daftar langganan kanal, video yang disukai/tidak disukai, dan preferensi tema gelap tersimpan lokal di browser tanpa wajib login.
-- **Progressive Web App (PWA)**: Dapat diinstal di desktop maupun perangkat seluler (`manifest.json`) dengan Service Worker (`sw.js`) berstrategi *stale-while-revalidate*.
+### Core Experience
+- **Full streaming & browsing** — Category-based home feed (`CategoryBar` + `VideoGrid`), watch page
+  (`WatchPage`), channel pages (`ChannelView`), subscriptions (`SubscriptionsView`), and a vertical
+  Shorts feed (`ShortsView` + `ShortsCommentsModal`).
+- **Dark AMOLED interface** — Pure-black and charcoal surfaces, white typography, and a signature red
+  accent, with smooth transitions and a responsive, mobile-first layout.
+- **Desktop sidebar & mobile bottom nav** — Full/mini sidebar on desktop, a slide-in drawer on mobile,
+  and a bottom navigation bar for touch devices.
+
+### Playback & Discovery
+- **YouTube playback** via a privacy-friendly `youtube-nocookie.com` embed with the IFrame API.
+- **Smart recommendations** — Real-time related videos from the YouTube API plus an infinite "Load more
+  recommendations" feed on the home page.
+- **Continue Watching shelf** — Automatically surfaces in-progress videos with a live progress bar,
+  powered by persistent playback positions.
+- **Persistent playback position** — Resumes exactly where you left off across sessions and reloads
+  (toggleable in Settings → Player).
+- **Improved keyboard shortcuts** — `Space` play/pause, `←/→` seek, `↑/↓` volume, `F` fullscreen,
+  `M` mute, and `0–9` chapter jumps.
+- **Better loading states** — Skeleton cards, poster placeholders, and spinners throughout.
+- **Improved search** — Live autocomplete suggestions, recent searches, and a direct "paste a YouTube
+  link/ID" player.
+
+### Power-User Features
+- **SponsorBlock** — Automatically skips `sponsor`, `intro`, `outro` (and optionally `selfpromo`,
+  `interaction`, `music_offtopic`, `preview`, `filler`) segments, with a timeline indicator and a
+  4.5-second **Undo** button.
+- **DeArrow** — Replaces clickbait titles and thumbnails with the highest-voted community alternatives.
+- **Floating mini-player** — Keeps playback going in a floating window while you browse other videos.
+- **Customizable player settings** — Autoplay-next, default quality, data saver, resume position, and
+  keyboard shortcut reference.
+- **Offline-first storage (IndexedDB + localStorage)** — Watch history, Watch Later, subscriptions,
+  likes/dislikes, search history, and theme preferences persist locally without requiring an account.
+- **Progressive Web App (PWA)** — Installable on desktop and mobile (`manifest.json`) with a
+  stale-while-revalidate service worker (`sw.js`).
 
 ---
 
-## Bahasa Pemrograman & Stack Teknologi
+## 🛠️ Tech Stack
 
-Berdasarkan analisis kode repositori, seluruh basis kode NextTube ditulis dengan **TypeScript (100%)**:
-
-| Lapisan | Teknologi & Versi | Peran dalam Proyek |
+| Layer | Technology & Version | Role |
 | :--- | :--- | :--- |
-| **Bahasa Utama** | TypeScript | Pengetikan statis penuh untuk UI, *hooks*, *context*, *library*, dan API Routes |
-| **Framework** | Next.js `^15.4.9` (App Router) | Rendering sisi klien/server, routing, dan API proxy backend |
-| **UI Library** | React `^19.2.1` & React DOM | Komponen antarmuka reaktif dan manajemen state |
-| **Styling & Animasi** | Tailwind CSS `4.1.11`, `tw-animate-css`, `motion` | Desain responsif modern dan transisi antarmuka halus |
-| **Ikon & Utilitas** | `lucide-react`, `clsx`, `tailwind-merge`, `class-variance-authority` | Ikon vektor dan komposisi kelas CSS dinamis |
-| **Data & Scraping** | InnerTube (kustom), `youtube-sr` `^4.3.12` | Pengambilan metadata, pencarian, trending, dan detail video |
-| **AI & Media** | `@google/genai` `^2.4.0`, `sharp` | Kapabilitas integrasi Gemini API sisi server dan pemrosesan gambar |
-| **Runtime / Package Manager** | Bun (`bun.lock`) / Node.js | Manajemen dependensi dan eksekusi skrip proyek |
+| Language | TypeScript | Full static typing across UI, hooks, context, lib, and API routes |
+| Framework | Next.js `^15.4.9` (App Router) | Rendering, routing, and backend API proxy |
+| UI | React `^19.2.1` & React DOM | Reactive interface components and state |
+| Styling & Animation | Tailwind CSS `4.1.11`, `tw-animate-css`, `motion` | Modern responsive design and smooth transitions |
+| Icons & Utilities | `lucide-react`, `clsx`, `tailwind-merge`, `class-variance-authority` | Vector icons and dynamic class composition |
+| Data & Scraping | Custom InnerTube client, `youtube-sr` `^4.3.12` | Metadata, search, trending, and detail retrieval |
+| Media | `sharp` | Icon/asset generation |
+| Mobile Packaging | Capacitor `^8.6.0` (`@capacitor/android`, `@capacitor/core`, `@capacitor/app`) | Wraps the web app as an installable Android APK (additional target) |
+| Runtime | Node.js / npm | Dependency management and execution |
 
 ---
 
-## Arsitektur & Logika Inti Aplikasi
+## 📐 Architecture
 
-### 1. Single-Page View Switcher & Global State (`app/page.tsx` & `context/AppContext.tsx`)
-Aplikasi menggunakan pola *single-page view switcher* di dalam `app/page.tsx` yang dikendalikan oleh `AppContext.tsx` (1.367 baris). `AppContext` menjadi pusat orkestrasi untuk:
-- Status pemutaran global (`activeVideo`, `globalCurrentTime`, `Duration`, `IsPlaying`) agar perpindahan antara `WatchPage` dan `FloatingMiniPlayer` tetap sinkron.
-- Manajemen daftar feed video, Shorts, hasil pencarian, autentikasi demo (`LoginModal`), serta preferensi **SponsorBlock** dan **DeArrow**.
-- Persistensi state pengguna ke IndexedDB dan `localStorage`.
+### 1. Single-page view switcher & global state (`app/page.tsx` & `context/AppContext.tsx`)
+The app uses a single-page view switcher driven by `AppContext`, which orchestrates global playback
+state (`activeVideo`, current time, duration, playing state) so transitions between `WatchPage` and the
+`FloatingMiniPlayer` stay in sync — plus feed data, Shorts, search results, SponsorBlock/DeArrow
+preferences, and persistence to IndexedDB/`localStorage`.
 
-### 2. Mesin Pengambilan Data YouTube & Fallback Bertingkat (`lib/youtube-innertube.ts`, `lib/youtube-fetch.ts`)
-Alih-alih bergantung pada kuota YouTube Data API v3 yang terbatas, NextTube menggunakan arsitektur pengambilan data multi-lapis:
-1. **InnerTube Client (`lib/youtube-innertube.ts`, 651 baris)**: Mengemulasikan klien internal YouTube (`ANDROID`, `WEB`, dan `TV_HTML5_EMBEDDED`) untuk mengambil data video, detail, dan feed secara langsung dengan ketahanan lebih baik terhadap *rate limit*.
-2. **Safe Fetch & HTML Scraper (`lib/youtube-fetch.ts`)**: Menggunakan `safeFetchYouTube()` dengan `redirect: 'manual'` (maksimal 3 redirect, timeout 6 detik), menyertakan header Chrome desktop (`Accept-Language: id-ID`) serta cookie `CONSENT`/`SOCS`/`PREF`, dan secara otomatis membatalkan permintaan jika diarahkan ke halaman persetujuan (`consent.youtube.com` / `consent.google.com`).
-3. **Fallback Berjenjang pada API Routes (`app/api/youtube/*`)**: Endpoint seperti `search` dan `trending` menggunakan cache memori (TTL 5 menit pada `search`), lalu mencoba scraping `ytInitialData`, InnerTube, Invidious, `youtube-sr`, hingga fallback ke data lokal (`data/videos.ts`) apabila seluruh sumber eksternal gagal.
+### 2. Multi-layer YouTube data engine (`lib/youtube-innertube.ts`, `lib/youtube-fetch.ts`)
+Instead of relying on the limited YouTube Data API v3, ZenX Tube uses a multi-layer retrieval
+architecture:
+1. **InnerTube client** — Emulates YouTube internal clients (`ANDROID`, `WEB`, `TV_HTML5_EMBEDDED`) for
+   robust, rate-limit-resistant data fetching.
+2. **Safe fetch & HTML scraper** — `safeFetchYouTube()` with manual redirect handling and consent-page
+   detection.
+3. **Layered fallbacks in API routes** (`app/api/youtube/*`) — In-memory cache, then `ytInitialData`
+   scraping, InnerTube, Invidious, `youtube-sr`, and finally local fallback data.
 
-### 3. Filter Kesegaran Video & Parser Penayangan (`lib/video-freshness.ts`, `lib/youtube-views.ts`)
-- **Video Freshness (`lib/video-freshness.ts`)**: Fungsi `isFreshAndHotVideo()` dan `filterFreshVideos()` menyaring konten agar beranda tetap relevan (~1 minggu hingga 1 bulan terakhir), menolak video bertanda tahun lalu (`years ago` / `tahun lalu`), judul dengan penanda tahun lawas (`2010–2023`), serta unggahan yang lebih tua dari 1 bulan.
-- **Multi-Language View Parser (`lib/youtube-views.ts`)**: `parseYouTubeViews()` mengekstrak jumlah penayangan dari teks format bahasa Inggris maupun Indonesia (`Billion`/`Miliar`, `Million`/`Juta`, `Thousand`/`Ribu`, serta pemisah titik/koma) lalu memformatnya melalui `formatCompactViews()` dan `formatExactViews()`.
+### 3. SponsorBlock & DeArrow (`lib/sponsorblock.ts`, `lib/dearrow.ts`)
+- **SponsorBlock** fetches segments via a cached proxy (`/api/sponsorblock`) with a direct fallback to
+  `sponsor.ajay.app`, and the player polls playback to auto-skip with an Undo action.
+- **DeArrow** normalizes video IDs, caches branding data, and selects the best community title and
+  thumbnail (prioritizing locked entries, then highest votes).
 
-### 4. Logika SponsorBlock (`lib/sponsorblock.ts` & `components/Watch/YouTubePlayer.tsx`)
-- `SponsorBlockService.getSegments(videoId)` memeriksa cache memori `Map` (TTL 30 menit), lalu memanggil proxy `/api/sponsorblock?videoID=...` (timeout 6 detik via `AbortController`). Jika proxy gagal, klien melakukan fallback langsung ke `https://sponsor.ajay.app/api/skipSegments`. Respons `404` tetap di-cache sebagai array kosong `[]` untuk mencegah permintaan berulang.
-- Di dalam `YouTubePlayer.tsx`, pemutar berbasis `https://www.youtube-nocookie.com/embed/...` melakukan polling waktu putar setiap **250 ms**. Ketika `shouldSkip()` mengembalikan segmen aktif yang belum dilewati (`lastSkippedUUID`), pemutar memanggil `seekTo()` ke akhir segmen, menampilkan penanda warna pada `#sponsorblock-timeline-markers`, dan memunculkan notifikasi skip berdurasi **4,5 detik** lengkap dengan tombol **Undo** (`handleUndoSkip`).
-
-### 5. Logika DeArrow Anti-Clickbait (`lib/dearrow.ts` & `hooks/useDeArrow.ts`)
-- `extractCleanYouTubeId()` menormalisasi ID video (membersihkan prefix `yt-` dan mengekstrak 11 karakter ID YouTube).
-- `getBranding()` menggunakan cache 30 menit dan `inFlightRequests` untuk deduplikasi permintaan paralel, memanggil `/api/dearrow/branding` (timeout 8 detik) dengan fallback ke `https://sponsor.ajay.app/api/branding`.
-- `selectBestTitle()` dan `selectBestThumbnailUrl()` memilih judul serta thumbnail komunitas terbaik dengan memprioritaskan entri berstatus `locked`, diikuti jumlah *vote* tertinggi.
-
-### 6. Persistensi Lokal IndexedDB & Service Worker PWA (`lib/indexedDB.ts` & `public/sw.js`)
-- **IndexedDB (`NextTubeDB` v1)**: Menyimpan objek `userState` (`subscribedChannelIds`, `likedVideoIds`, `dislikedVideoIds`, `watchLaterIds`, `historyVideoIds`, `isDarkMode`) melalui koneksi singleton `openDB()`, sekaligus melakukan sinkronisasi cadangan ke `localStorage` (`nexttube_<key>`) jika IndexedDB tidak tersedia.
-- **Service Worker (`nexttube-cache-v2`)**: Melakukan *pre-cache* aset statis (`/`, `/manifest.json`, ikon PWA, logo) saat `install`, membersihkan cache lama saat `activate`, dan menerapkan strategi **stale-while-revalidate** pada event `fetch` (melewati metode non-`GET`, rute `/api/`, serta domain eksternal `youtube.com`, `googlevideo.com`, `ytimg.com`, `googleusercontent.com`).
+### 4. Persistence (`lib/indexedDB.ts`, `lib/playback-position.ts`, `public/sw.js`)
+- **IndexedDB** (`ZenXDB`) stores user state and syncs a backup to `localStorage`.
+- **Playback positions** are stored per video to power the Continue Watching shelf and resume playback.
+- **Service worker** (`zenx-cache-v2`) pre-caches static assets and serves a stale-while-revalidate
+  strategy, bypassing API routes and external video domains.
 
 ---
 
-## Struktur Proyek
+## 📁 Project Structure
 
 ```text
-Next-Tube/
+ZenX-Tube/
 ├── app/
 │   ├── api/
-│   │   ├── dearrow/branding/      # Proxy endpoint branding DeArrow
-│   │   ├── sponsorblock/          # Proxy endpoint segmen SponsorBlock
+│   │   ├── dearrow/branding/      # DeArrow proxy endpoint
+│   │   ├── sponsorblock/          # SponsorBlock proxy endpoint
 │   │   └── youtube/
-│   │       ├── channel/           # Data & daftar video kanal
-│   │       ├── details/           # Detail metadata video (InnerTube + fallback)
-│   │       ├── live/              # Stream siaran langsung
-│   │       ├── related/           # Video terkait
-│   │       ├── search/            # Pencarian video + cache 5 menit
-│   │       ├── shorts/            # Feed YouTube Shorts
-│   │       ├── suggest/           # Autocomplete saran pencarian
-│   │       └── trending/          # Feed beranda & topik viral/trending
-│   ├── error.tsx                  # Error boundary (UI Bahasa Indonesia)
-│   ├── globals.css                # Konfigurasi gaya global Tailwind v4
-│   ├── layout.tsx                 # Root layout, metadata PWA, AppProvider
-│   ├── not-found.tsx              # Halaman 404
-│   └── page.tsx                   # Single-page view switcher utama
+│   │       ├── channel/           # Channel data & video lists
+│   │       ├── details/           # Video metadata (InnerTube + fallback)
+│   │       ├── live/              # Live stream replays
+│   │       ├── related/           # Related/recommended videos
+│   │       ├── search/            # Search + 5-min cache
+│   │       ├── shorts/            # Shorts feed
+│   │       ├── suggest/           # Search autocomplete
+│   │       └── trending/          # Home & trending feeds
+│   ├── error.tsx                  # Error boundary
+│   ├── globals.css                # ZenX design system (Tailwind v4)
+│   ├── layout.tsx                 # Root layout, PWA metadata, AppProvider
+│   ├── not-found.tsx              # 404 page
+│   └── page.tsx                   # Single-page view switcher
 ├── components/
-│   ├── Auth/                      # LoginModal.tsx
-│   ├── Channel/                   # ChannelView.tsx
-│   ├── Feed/                      # CategoryBar, ShortsShelf, SmoothThumbnail, VideoCard, VideoGrid
-│   ├── FloatingPlayer/            # FloatingMiniPlayer.tsx
-│   ├── Icons/                     # ShortsIcon.tsx
-│   ├── Navbar/                    # Navbar, BottomNav, NextTubeLogo, ShareModal, UploadModal, VoiceSearchModal
-│   ├── PWA/                       # PWARegister.tsx
-│   ├── Settings/                  # SettingsView.tsx
-│   ├── Shorts/                    # ShortsView.tsx, ShortsCommentsModal.tsx
-│   ├── Sidebar/                   # Sidebar.tsx
-│   ├── Subscriptions/             # SubscriptionsView.tsx
-│   └── Watch/                     # WatchPage.tsx, YouTubePlayer.tsx, CommentSection.tsx
-├── context/
-│   └── AppContext.tsx             # Manajemen state global aplikasi
-├── data/                          # Data fallback lokal (channels.ts, shorts.ts, videos.ts)
-├── hooks/                         # use-mobile.ts, useDeArrow.ts
-├── lib/                           # Core logic (InnerTube, SponsorBlock, DeArrow, IndexedDB, Freshness, Views)
-├── public/                        # Logo (logo.svg, nexttube-logo.png), ikon PWA, manifest.json, sw.js
-├── scripts/                       # Skrip utilitas (termasuk generator ikon PWA)
-├── types/                         # Definisi tipe TypeScript (index.ts)
-├── metadata.json                  # Metadata kapabilitas & izin aplikasi (microphone)
-├── next.config.ts                 # Konfigurasi Next.js & remotePatterns gambar
-└── package.json                   # Dependensi & skrip proyek
+│   ├── Auth/                      # LoginModal
+│   ├── Channel/                   # ChannelView
+│   ├── Feed/                      # CategoryBar, ContinueWatching, ShortsShelf, VideoCard, VideoGrid, skeletons
+│   ├── FloatingPlayer/            # FloatingMiniPlayer
+│   ├── Icons/                     # ShortsIcon
+│   ├── Navbar/                    # Navbar, BottomNav, ZenXLogo, modals
+│   ├── PWA/                       # PWARegister
+│   ├── Settings/                  # SettingsView (incl. About & Credits)
+│   ├── Shorts/                    # ShortsView, ShortsCommentsModal
+│   ├── Sidebar/                   # Sidebar
+│   ├── Subscriptions/             # SubscriptionsView
+│   └── Watch/                     # WatchPage, YouTubePlayer, CommentSection
+├── context/AppContext.tsx         # Global app state
+├── data/                          # Initial seed videos, channels, shorts
+├── hooks/                         # use-mobile, useDeArrow
+├── lib/                           # InnerTube, fetch, sponsorblock, dearrow, indexedDB, playback-position, utils
+├── public/                        # Logo, PWA icons, manifest.json, sw.js
+├── scripts/                       # Icon generator (generate-zenx-icons.mjs)
+└── types/                         # Shared TypeScript types
 ```
 
 ---
 
-## Daftar Endpoint API
+## 📸 Screenshots
 
-| Endpoint | Fungsi Utama |
-| :--- | :--- |
-| `/api/youtube/trending` | Mengambil video trending dan kurasi topik (`MASTER_TOPIC_POOLS`) dengan filter kesegaran |
-| `/api/youtube/search` | Mencari video dengan cache memori 5 menit dan fallback multi-sumber |
-| `/api/youtube/details` | Mengambil detail lengkap video melalui InnerTube dan fallback |
-| `/api/youtube/related` | Mengambil daftar video terkait untuk halaman tonton |
-| `/api/youtube/channel` | Mengambil informasi dan daftar video dari kanal tertentu |
-| `/api/youtube/shorts` | Mengambil daftar video vertikal Shorts |
-| `/api/youtube/suggest` | Menyediakan saran kata kunci pencarian secara real-time |
-| `/api/youtube/live` | Mengambil konten siaran langsung |
-| `/api/sponsorblock` | Proxy lokal untuk segmen skip SponsorBlock (`sponsor.ajay.app`) |
-| `/api/dearrow/branding` | Proxy lokal untuk judul dan thumbnail komunitas DeArrow |
+> Screenshots are generated from the live app. Drop them into a `screenshots/` folder and reference them
+> below to showcase the ZenX Tube interface.
+
+| Home Feed | Watch Page | Shorts | Settings |
+| :--- | :--- | :--- | :--- |
+| _Home with Continue Watching & grid_ | _Player with SponsorBlock & related_ | _Vertical Shorts feed_ | _About & Credits_ |
+
+_(Replace the placeholder captions with actual image paths, e.g. `![Home](screenshots/home.png)`.)_
 
 ---
 
-## Instalasi & Menjalankan Secara Lokal
+## 🚀 Getting Started
 
-### Prasyarat
-- **Bun** (direkomendasikan karena proyek menggunakan `bun.lock`) atau **Node.js 18+** dengan `npm`
+### Prerequisites
+- **Node.js** 18.18+ (20+ recommended)
+- **npm** 9+ (or Bun)
 
-### Langkah Instalasi
-
-1. **Kloning repositori**
+### Installation
+1. **Clone the repository:**
    ```bash
-   git clone https://github.com/sannnproject/Next-Tube.git
-   cd Next-Tube
+   git clone https://github.com/Emirzxz/ZenX-Tube.git
+   cd ZenX-Tube
    ```
 
-2. **Pasang dependensi**
+2. **Install dependencies:**
    ```bash
-   bun install
-   # atau menggunakan npm
    npm install
+   # or, if you use Bun:
+   bun install
    ```
 
-3. **Jalankan server pengembangan**
+3. **Run the development server:**
    ```bash
-   bun run dev
-   # atau
    npm run dev
    ```
-   Buka `http://localhost:3000` di browser Anda.
+   Then open [http://localhost:3000](http://localhost:3000) in your browser.
 
-### Skrip Tersedia
+### Production build
+```bash
+npm run build
+npm run start
+```
 
-| Perintah | Deskripsi |
+### Available scripts
+| Script | Description |
 | :--- | :--- |
-| `bun run dev` | Menjalankan server pengembangan Next.js (`next dev`) |
-| `bun run build` | Membangun aplikasi untuk produksi (`next build`) |
-| `bun run start` | Menjalankan hasil build produksi (`next start`) |
-| `bun run lint` | Memeriksa kualitas kode menggunakan ESLint (`eslint .`) |
-| `bun run clean` | Membersihkan cache build Next.js (`next clean`) |
+| `npm run dev` | Start the Next.js development server |
+| `npm run build` | Build the production bundle |
+| `npm run start` | Serve the production build |
+| `npm run lint` | Run ESLint across the project |
+| `npm run clean` | Clear the Next.js build cache |
+| `npm run android:web` | Build the static web bundle used by the Android (Capacitor) app |
+| `npm run android:sync` | Rebuild the web bundle and sync it into the Android project |
+| `npm run android:add` | Rebuild the web bundle and add the Android platform |
+| `npm run android:open` | Open the Android project in Android Studio |
+| `npm run android:build:debug` | Build a debug APK locally (`android/app/build/outputs/apk/debug/`) |
+| `npm run android:build:release` | Build a release APK locally (signed if a keystore is configured) |
+
+### Regenerating brand icons
+The ZenX logo and PWA icons are generated from a single vector master:
+```bash
+node scripts/generate-zenx-icons.mjs
+```
 
 ---
 
-## Kontribusi Open Source
+## 📲 Android App
 
-Kontribusi dari komunitas sangat terbuka untuk pengembangan **NextTube** (perbaikan bug, optimalisasi InnerTube/scraper, peningkatan aksesibilitas UI, atau fitur baru):
+ZenX Tube ships as a web app (the **primary** deployment) and, additionally, as an
+installable **Android app** built with [Capacitor](https://capacitorjs.com/). The
+Android app wraps the same Next.js source — there is no separate rewrite.
 
-1. *Fork* repositori ini.
-2. Buat *branch* fitur baru (`git checkout -b feat/nama-fitur`).
-3. Pastikan kode bebas galat lint dan build (`bun run lint && bun run build`).
-4. *Commit* perubahan Anda dengan pesan yang jelas dan ajukan **Pull Request**.
+> **Architecture note.** ZenX Tube relies on server-side Route Handlers
+> (`/api/youtube/*`, `/api/dearrow/*`, `/api/sponsorblock`) that scrape YouTube /
+> call external APIs and cannot run in a browser. The Android app therefore loads
+> the **deployed web app** inside a WebView so those API routes keep working. A
+> bundled static export is included as an offline fallback. The web app stays
+> fully functional and unchanged.
+
+### Install the APK
+
+1. Download the latest `ZenX-Tube-v<version>.apk` from the [Releases](../../releases) page.
+2. On your device, allow **"Install unknown apps"** for the browser/file manager you
+   used to download it.
+3. Tap the APK to install. Requires **Android 8.0+ (API 26+)**.
+
+- **Package ID:** `id.zenx.tube`
+- **App name:** ZenX Tube
+
+### Build locally
+
+Prerequisites: Node.js 22+, Java 17, and the Android SDK (with platform 36 and
+build-tools 35.0.0).
+
+```bash
+# 1. Build the static web bundle and sync it into the Android project
+npm run android:sync
+
+# 2. (Optional) point the app at a deployed web app so API routes work
+export ZENX_WEB_URL="https://your-zenx-tube.example"
+npm run android:sync
+
+# 3. Build a debug APK
+npm run android:build:debug
+#   -> android/app/build/outputs/apk/debug/app-debug.apk
+
+# 4. Or build a release APK (signed only if a keystore is provided, see below)
+npm run android:build:release
+#   -> android/app/build/outputs/apk/release/app-release.apk
+```
+
+To develop in Android Studio: `npm run android:open`.
+
+### How the web bundle is produced
+
+`npm run android:web` (`scripts/build-android-web.mjs`) runs a Next.js **static
+export** build (`output: 'export'`, enabled via the `ANDROID_BUILD` env var in
+`next.config.ts`). Route Handlers are incompatible with static export, so the
+script temporarily moves `app/api/` aside, builds, and restores it — the API
+route modules are self-contained and not imported elsewhere, so this is safe.
+The resulting `out/` directory is Capacitor's `webDir`.
+
+### GitHub Actions — automated releases
+
+The workflow [`.github/workflows/android-release.yml`](.github/workflows/android-release.yml)
+builds and publishes an APK automatically:
+
+- **Triggers:** pushing a version tag (`v*`, e.g. `v1.0.0`) or a manual
+  `workflow_dispatch`.
+- **Steps:** install Node.js + Java + Android SDK → install dependencies → build
+  the web bundle → sync into Android → build the APK → verify it → upload the
+  APK artifact → create a GitHub Release (on tag triggers) and attach the APK.
+- **Naming:** APK `ZenX-Tube-v<version>.apk`; release title `ZenX Tube v<version>`.
+- **Verification:** the workflow fails if no APK is produced, and asserts the
+  package ID (`id.zenx.tube`), the application name (`ZenX Tube`), and a valid
+  `minSdk`, so an incomplete/invalid release is never published.
+
+#### Manual run
+
+Go to **Actions → Android Release → Run workflow**, enter a version (e.g. `1.0.0`)
+and optionally the deployed web app URL. The APK artifact is uploaded (a release
+is created automatically only for tag-triggered runs).
+
+### Versioning & release
+
+1. Bump the version in `package.json` (used as a fallback) — or just rely on the tag.
+2. Push a version tag:
+   ```bash
+   git tag v1.0.0
+   git push origin v1.0.0
+   ```
+   This auto-triggers the workflow, which builds, verifies, and publishes
+   `ZenX-Tube-v1.0.0.apk` to a GitHub Release titled **ZenX Tube v1.0.0**.
+
+The APK's `versionName` is taken from the tag (e.g. `1.0.0`); `versionCode` is
+derived automatically (`major*10000 + minor*100 + patch`).
+
+### Signing configuration (optional)
+
+Release APKs are **signed** when signing secrets are configured, otherwise a
+**debug APK** is produced. Set the following GitHub Actions **secrets** (all
+optional; never commit or log them):
+
+| Secret | Description |
+| :--- | :--- |
+| `ANDROID_KEYSTORE_BASE64` | Base64-encoded contents of your signing keystore (`keystore.jks`) |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Key alias |
+| `ANDROID_KEY_PASSWORD` | Key password |
+
+**Generate a keystore:**
+```bash
+keytool -genkeypair -v \
+  -keystore android/keystore.jks \
+  -storetype JKS \
+  -keyalg RSA -keysize 2048 \
+  -validity 10000 \
+  -alias zenx
+```
+Then base64-encode it and add the four secrets above. With no secrets set, the
+workflow builds a debug APK (still installable, but unsigned for release).
+
+### Pointing the APK at your web app
+
+Set the **`ZENX_WEB_URL`** GitHub Actions *variable* (or pass `web_url` on a
+manual run) to the deployed web app URL. The Android app loads that URL so the
+server-side API routes work. If unset, the app uses the bundled static export
+(offline fallback).
+
+---
+
+## ⚙️ Environment Variables
+
+ZenX Tube uses the keyless **InnerTube** API, so **no YouTube API key is required**. The only optional
+variable is for development:
+
+| Variable | Required | Description |
+| :--- | :--- | :--- |
+| `DISABLE_HMR` | No | Set to `true` to disable Hot Module Replacement / file watching during development (useful in constrained environments to avoid flicker). |
+| `ZENX_WEB_URL` | No | (Android build only) Deployed web app URL the APK loads so server-side API routes work. Unset → the APK uses the bundled static export. |
+| `ANDROID_BUILD` | No | (Internal) Set to `true` by `npm run android:web` to enable the static `output: 'export'` build for Capacitor. |
+
+Example (`.env.local`):
+```bash
+DISABLE_HMR=true
+```
+
+---
+
+## 📜 License & Attribution
+
+ZenX Tube is a **customized fork of Next-Tube**, originally created by **sannnproject**.
+
+We sincerely appreciate the original developer and all contributors for making this open-source project
+possible.
+
+Original project: [https://github.com/sannnproject/Next-Tube](https://github.com/sannnproject/Next-Tube)
+
+ZenX Tube builds upon their work with additional branding, UI improvements, and future enhancements.
+
+### Credits
+
+- **ZenX Tube** — Rebranding, UI/UX transformation, and ZenX feature work.
+- **sannnproject** — Original creator of **Next-Tube** (upstream).
+- **Next-Tube contributors** — Open-source community contributions.
+- **SponsorBlock & DeArrow** — Community-powered APIs by [ajay.app](https://sponsor.ajay.app/).
+
+### License
+
+Licensed under the **Apache License 2.0**. The original Next-Tube copyright and license are preserved, and
+third-party licenses and notices are retained as required. See the [`LICENSE`](./LICENSE) file for the
+full text.
+
+> ZenX Tube does **not** claim to have been developed entirely from scratch. It is a fork that respects
+> and builds upon the original work of sannnproject and the Next-Tube contributors.

@@ -1,7 +1,7 @@
 // lib/indexedDB.ts
-// Robust, lightweight IndexedDB wrapper for NextTube offline data storage
+// Robust, lightweight IndexedDB wrapper for ZenX Tube offline data storage
 
-const DB_NAME = 'NextTubeDB';
+const DB_NAME = 'ZenXDB';
 const DB_VERSION = 1;
 
 export interface AppStateData {
@@ -72,7 +72,7 @@ export async function getStoredItem<T>(key: string, defaultValue: T): Promise<T>
     // Fallback to localStorage if IndexedDB is blocked
     try {
       if (typeof window !== 'undefined') {
-        const local = localStorage.getItem(`nexttube_${key}`);
+        const local = localStorage.getItem(`zenx_${key}`);
         if (local) return JSON.parse(local) as T;
       }
     } catch {}
@@ -92,7 +92,7 @@ export async function setStoredItem<T>(key: string, value: T): Promise<void> {
         // Also mirror to localStorage as backup
         try {
           if (typeof window !== 'undefined') {
-            localStorage.setItem(`nexttube_${key}`, JSON.stringify(value));
+            localStorage.setItem(`zenx_${key}`, JSON.stringify(value));
           }
         } catch {}
         resolve();
@@ -106,7 +106,7 @@ export async function setStoredItem<T>(key: string, value: T): Promise<void> {
     console.warn(`IndexedDB write fallback for "${key}":`, err);
     try {
       if (typeof window !== 'undefined') {
-        localStorage.setItem(`nexttube_${key}`, JSON.stringify(value));
+        localStorage.setItem(`zenx_${key}`, JSON.stringify(value));
       }
     } catch {}
   }

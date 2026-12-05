@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ZenX Tube brand palette -->
+    <color name="zenx_red">#FF1E27</color>
+    <color name="zenx_red_bright">#FF3B52</color>
+    <color name="zenx_red_deep">#D4001A</color>
+
+    <!-- AMOLED surfaces -->
+    <color name="zenx_black">#000000</color>
+    <color name="zenx_charcoal">#0f0f0f</color>
+    <color name="zenx_charcoal_2">#181818</color>
+
+    <!-- App theme colors -->
+    <color name="colorPrimary">#FF1E27</color>
+    <color name="colorPrimaryDark">#D4001A</color>
+    <color name="colorAccent">#FF3B52</color>
+</resources>

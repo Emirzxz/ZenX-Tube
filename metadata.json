@@ -1,6 +1,6 @@
 {
-  "name": "NextTube",
-  "description": "NextTube is a modern video sharing and streaming platform built with Next.js 15, TypeScript, and Tailwind CSS. Features DeArrow anti-clickbait community titles & thumbnails, SponsorBlock segment skipping, responsive mobile playback, floating mini player, shorts feed, interactive comments, and dark mode.",
+  "name": "ZenX Tube",
+  "description": "ZenX Tube is a modern video streaming and browsing platform built with Next.js 15, TypeScript, and Tailwind CSS. Features DeArrow anti-clickbait community titles & thumbnails, SponsorBlock segment skipping, responsive mobile playback, floating mini player, shorts feed, interactive comments, persistent playback, and a dark AMOLED interface. A customized fork of Next-Tube.",
   "requestFramePermissions": ["microphone"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

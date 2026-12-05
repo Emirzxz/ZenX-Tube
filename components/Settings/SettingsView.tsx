@@ -34,6 +34,7 @@ import {
   MessageCircle,
   Copy,
   Heart,
+  Info,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { CATEGORY_LABELS } from '@/lib/sponsorblock';
@@ -51,6 +52,7 @@ type SettingsSection =
   | 'notifications'
   | 'backup'
   | 'community'
+  | 'about'
   | 'updates';
 
 // Vector Brand Icons for Community Platforms (Clean Monochrome)
@@ -100,6 +102,8 @@ export const SettingsView: React.FC = () => {
     resetDeArrowSettings,
     unreadNotificationCount,
     markNotificationsAsRead,
+    resumePosition,
+    toggleResumePosition,
   } = useApp();
 
   const [activeSection, setActiveSection] = useState<SettingsSection>('main');
@@ -155,7 +159,7 @@ export const SettingsView: React.FC = () => {
       const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(backupData, null, 2));
       const downloadAnchor = document.createElement('a');
       downloadAnchor.setAttribute('href', dataStr);
-      downloadAnchor.setAttribute('download', `nexttube_backup_${Date.now()}.json`);
+      downloadAnchor.setAttribute('download', `zenx_backup_${Date.now()}.json`);
       document.body.appendChild(downloadAnchor);
       downloadAnchor.click();
       downloadAnchor.remove();
@@ -171,7 +175,7 @@ export const SettingsView: React.FC = () => {
     setUpdateStatus(null);
     setTimeout(() => {
       setIsCheckingUpdate(false);
-      setUpdateStatus('NextTube v2.5.0 sudah merupakan versi terbaru yang optimal.');
+      setUpdateStatus('ZenX Tube v2.5.0 sudah merupakan versi terbaru yang optimal.');
       setTimeout(() => setUpdateStatus(null), 4000);
     }, 1200);
   };
@@ -189,7 +193,7 @@ export const SettingsView: React.FC = () => {
                     Bahasa Aplikasi
                   </h3>
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                    Pilih bahasa antarmuka NextTube
+                    Pilih bahasa antarmuka ZenX Tube
                   </p>
                 </div>
                 <select
@@ -481,6 +485,57 @@ export const SettingsView: React.FC = () => {
                 />
               </button>
             </div>
+
+            {/* Resume playback position */}
+            <div className="flex items-center justify-between py-3 border-b border-gray-100 dark:border-[#222]">
+              <div>
+                <h3 className="text-base font-bold text-gray-900 dark:text-white">
+                  Lanjutkan Posisi Terakhir
+                </h3>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                  {resumePosition ? 'Nyala' : 'Mati'} &bull; Simpan posisi tontonan &amp; lanjutkan saat membuka lagi
+                </p>
+              </div>
+              <button
+                onClick={toggleResumePosition}
+                className={`w-12 h-6.5 rounded-full transition-colors relative cursor-pointer ${
+                  resumePosition ? 'bg-red-600' : 'bg-gray-300 dark:bg-[#3a3a3a]'
+                }`}
+              >
+                <div
+                  className={`w-5 h-5 rounded-full bg-white shadow-md transition-transform absolute top-0.75 ${
+                    resumePosition ? 'right-1' : 'left-1'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {/* Keyboard shortcuts reference */}
+            <div className="pt-2">
+              <h3 className="text-base font-bold text-gray-900 dark:text-white mb-3">
+                Pintasan Papan Ketik
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {[
+                  { keys: 'Space', desc: 'Play / Pause' },
+                  { keys: '← / →', desc: 'Maju / Mundur 5 detik' },
+                  { keys: '↑ / ↓', desc: 'Naik / Turun volume' },
+                  { keys: 'F', desc: 'Fullscreen' },
+                  { keys: 'M', desc: 'Bisu / Tak bisu' },
+                  { keys: '0 – 9', desc: 'Lompat ke n × 10%' },
+                ].map((sc) => (
+                  <div
+                    key={sc.keys}
+                    className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-gray-50 dark:bg-[#181818] border border-gray-200/70 dark:border-[#2a2a2a]"
+                  >
+                    <span className="text-xs text-gray-500 dark:text-gray-400">{sc.desc}</span>
+                    <kbd className="px-2 py-0.5 rounded-md bg-gray-900 dark:bg-white text-white dark:text-black text-[11px] font-mono font-semibold shadow-xs">
+                      {sc.keys}
+                    </kbd>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         );
 
@@ -640,7 +695,7 @@ export const SettingsView: React.FC = () => {
               <Sparkles className="w-8 h-8" />
             </div>
             <h3 className="text-lg font-bold text-gray-900 dark:text-white">
-              NextTube v2.5.0
+              ZenX Tube v2.5.0
             </h3>
             <p className="text-xs text-gray-500 dark:text-gray-400 max-w-sm mx-auto">
               Aplikasi pemutar YouTube cepat, bebas iklan, ramah privasi dengan integrasi resmi SponsorBlock &amp; DeArrow API.
@@ -683,7 +738,7 @@ export const SettingsView: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
-                  Pembaruan versi, info fitur terbaru, dan diskusi seputar NextTube bersama tim pengembang.
+                  Pembaruan versi, info fitur terbaru, dan diskusi seputar ZenX Tube bersama tim pengembang.
                 </p>
               </div>
             </div>
@@ -869,7 +924,119 @@ export const SettingsView: React.FC = () => {
 
             {/* Bottom Credits Badge - Clean Monochrome */}
             <div className="text-center pt-6 pb-2 text-xs text-gray-400 dark:text-gray-500">
-              <p>Dikembangkan oleh <span className="font-semibold text-gray-700 dark:text-gray-300">SANN404 FORUM GROUP</span></p>
+              <p>Komunitas upstream oleh <span className="font-semibold text-gray-700 dark:text-gray-300">SANN404 (sannnproject)</span></p>
+            </div>
+          </div>
+        );
+
+      case 'about':
+        return (
+          <div className="space-y-6 animate-in fade-in duration-200">
+            {/* ZenX Tube Header */}
+            <div className="flex items-start gap-4 pb-4 border-b border-gray-100 dark:border-[#222]">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-red-500 to-red-700 flex items-center justify-center shrink-0 shadow-md shadow-red-600/30">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/zenx-logo.png" alt="ZenX Tube Logo" className="w-7 h-7 object-contain" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-base font-bold text-gray-900 dark:text-white">ZenX Tube</h3>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
+                  A modern, independent YouTube alternative with a dark AMOLED interface,
+                  SponsorBlock, DeArrow, Shorts, subscriptions, and a floating mini-player.
+                  ZenX Tube is a customized fork of Next-Tube.
+                </p>
+              </div>
+            </div>
+
+            {/* Upstream Attribution */}
+            <div className="p-4 bg-gray-50 dark:bg-[#161616] border border-gray-200 dark:border-[#2a2a2a] rounded-2xl">
+              <div className="flex items-center gap-2 mb-2">
+                <Heart className="w-4 h-4 text-red-500" />
+                <h4 className="text-sm font-bold text-gray-900 dark:text-white">
+                  Built upon Next-Tube
+                </h4>
+              </div>
+              <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
+                ZenX Tube is a customized fork of <strong>Next-Tube</strong>, originally
+                created by <strong>sannnproject</strong>. We sincerely appreciate the
+                original developer and all contributors for making this open-source
+                project possible. ZenX Tube builds upon their work with additional
+                branding, UI improvements, and future enhancements.
+              </p>
+              <a
+                href="https://github.com/sannnproject/Next-Tube"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 mt-3 px-3 py-1.5 rounded-lg bg-gray-900 hover:bg-black text-white dark:bg-white dark:hover:bg-gray-100 dark:text-black text-xs font-semibold transition-colors"
+              >
+                <GithubIcon className="w-3.5 h-3.5" />
+                <span>github.com/sannnproject/Next-Tube</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+
+            {/* Credits list */}
+            <div className="space-y-1">
+              <div className="px-2 pb-1 text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                Credits
+              </div>
+
+              <div className="flex items-center justify-between gap-3 py-3 px-2 rounded-2xl hover:bg-gray-50 dark:hover:bg-[#181818] transition-colors">
+                <div className="flex items-center gap-3 min-w-0">
+                  <Code2 className="w-4 h-4 text-red-500 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-gray-900 dark:text-white">ZenX Tube</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 truncate">Rebranding, UI/UX &amp; feature work</p>
+                  </div>
+                </div>
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 shrink-0">Fork</span>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 py-3 px-2 rounded-2xl hover:bg-gray-50 dark:hover:bg-[#181818] transition-colors">
+                <div className="flex items-center gap-3 min-w-0">
+                  <Shield className="w-4 h-4 text-emerald-500 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-gray-900 dark:text-white">sannnproject</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 truncate">Original Next-Tube developer</p>
+                  </div>
+                </div>
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 shrink-0">Upstream</span>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 py-3 px-2 rounded-2xl hover:bg-gray-50 dark:hover:bg-[#181818] transition-colors">
+                <div className="flex items-center gap-3 min-w-0">
+                  <Users className="w-4 h-4 text-blue-500 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-gray-900 dark:text-white">Next-Tube contributors</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 truncate">Open-source community</p>
+                  </div>
+                </div>
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 shrink-0">Community</span>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 py-3 px-2 rounded-2xl hover:bg-gray-50 dark:hover:bg-[#181818] transition-colors">
+                <div className="flex items-center gap-3 min-w-0">
+                  <Sparkles className="w-4 h-4 text-purple-500 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-gray-900 dark:text-white">SponsorBlock &amp; DeArrow</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 truncate">Community-powered APIs by ajay.app</p>
+                  </div>
+                </div>
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 shrink-0">Third-party</span>
+              </div>
+            </div>
+
+            {/* License */}
+            <div className="p-4 bg-gray-50 dark:bg-[#161616] border border-gray-200 dark:border-[#2a2a2a] rounded-2xl">
+              <div className="flex items-center gap-2 mb-2">
+                <Info className="w-4 h-4 text-gray-500 dark:text-gray-400" />
+                <h4 className="text-sm font-bold text-gray-900 dark:text-white">License</h4>
+              </div>
+              <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
+                Licensed under the <strong>Apache License 2.0</strong>. The original
+                Next-Tube copyright and license are preserved. Third-party licenses and
+                notices are retained as required.
+              </p>
             </div>
           </div>
         );
@@ -901,6 +1068,8 @@ export const SettingsView: React.FC = () => {
         return 'Cadangkan dan pulihkan';
       case 'community':
         return 'Komunitas';
+      case 'about':
+        return 'About & Credits';
       case 'updates':
         return 'Periksa untuk pembaruan';
       default:
@@ -1137,7 +1306,26 @@ export const SettingsView: React.FC = () => {
                 Periksa untuk pembaruan
               </h2>
               <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
-                v2.5.0 &bull; Dibuat oleh SANN404 FORUM GROUP
+                v2.5.0 &bull; ZenX Tube (fork of Next-Tube)
+              </p>
+            </div>
+          </button>
+
+          {/* 12. About & Credits */}
+          <button
+            id="settings-item-about"
+            onClick={() => setActiveSection('about')}
+            className="w-full flex items-center gap-4.5 py-4 px-2 hover:bg-gray-50 dark:hover:bg-[#181818] rounded-2xl transition-colors text-left group"
+          >
+            <div className="w-6 h-6 flex items-center justify-center text-gray-700 dark:text-gray-300 shrink-0">
+              <Info className="w-5.5 h-5.5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-base font-semibold text-gray-900 dark:text-white group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors leading-tight">
+                About &amp; Credits
+              </h2>
+              <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
+                Tentang ZenX Tube, atribusi, dan lisensi
               </p>
             </div>
           </button>

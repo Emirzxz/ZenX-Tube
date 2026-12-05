@@ -1,5 +1,11 @@
 import type {NextConfig} from 'next';
 
+// When building the static bundle for the Android (Capacitor) target, we export
+// a fully static site. API route handlers are not compatible with static export,
+// so the Android build script temporarily excludes them — the web build keeps
+// them and uses the standalone server output.
+const isAndroidBuild = process.env.ANDROID_BUILD === 'true';
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   eslint: {
@@ -10,6 +16,7 @@ const nextConfig: NextConfig = {
   },
   // Allow access to remote image placeholder and avatars.
   images: {
+    unoptimized: isAndroidBuild,
     remotePatterns: [
       {
         protocol: 'https',
@@ -63,7 +70,7 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  output: 'standalone',
+  output: isAndroidBuild ? 'export' : 'standalone',
   transpilePackages: ['motion'],
   webpack: (config, {dev}) => {
     // HMR is disabled in AI Studio via DISABLE_HMR env var.
