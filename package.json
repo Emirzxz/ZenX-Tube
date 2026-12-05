@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": false,
   "description": "Platform streaming dan penjelajahan video modern berbasis Next.js 15, React 19, dan TypeScript dengan integrasi YouTube InnerTube, SponsorBlock, DeArrow, dan PWA.",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "author": "sannnproject",
   "homepage": "https://github.com/sannnproject/Next-Tube#readme",
   "repository": {
