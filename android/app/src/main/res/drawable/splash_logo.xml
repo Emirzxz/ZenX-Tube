@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ZenX Tube splash logo: red rounded square with a white play triangle.
+     Explicit dp dimensions (vector drawables cannot use match_parent). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportHeight="108"
+    android:viewportWidth="108">
+    <path
+        android:fillColor="#FF1E27"
+        android:pathData="M24,24 L84,24 A12,12 0 0 1 96,36 L96,72 A12,12 0 0 1 84,84 L24,84 A12,12 0 0 1 24,72 L24,36 A12,12 0 0 1 24,24 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M44,36 L76,54 L44,72 Z" />
+</vector>
