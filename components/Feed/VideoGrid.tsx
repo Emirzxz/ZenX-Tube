@@ -58,6 +58,7 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
     fetchTrendingVideos,
     loadMoreVideos,
     isFetchingMore,
+    loadMoreStatus,
   } = useApp();
 
   const [directUrlInput, setDirectUrlInput] = useState<string>('');
@@ -388,24 +389,43 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
           {/* Load More Recommendations / Infinite Scroll trigger for Home View */}
           {(currentView === 'home' || currentView === 'trending') && !searchQuery && (
             <div className="flex flex-col items-center justify-center pt-4 pb-12">
-              <button
-                id="load-more-recommendations-btn"
-                onClick={() => loadMoreVideos()}
-                disabled={isFetchingMore}
-                className="flex items-center gap-2.5 px-6 py-3 bg-gray-100 hover:bg-gray-200 dark:bg-[#222222] dark:hover:bg-[#2a2a2a] text-gray-800 dark:text-gray-200 text-sm font-semibold rounded-full border border-gray-200 dark:border-[#333333] shadow-xs hover:shadow-md transition-all active:scale-95 disabled:opacity-60"
-              >
-                {isFetchingMore ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin text-red-600" />
-                    <span>Memuat rekomendasi baru...</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="w-4 h-4 text-amber-500" />
-                    <span>Muat Lebih Banyak Rekomendasi</span>
-                  </>
-                )}
-              </button>
+              {loadMoreStatus === 'done' ? (
+                <div
+                  id="load-more-recommendations-done"
+                  className="flex items-center gap-2.5 px-6 py-3 bg-gray-100 dark:bg-[#1a1a1a] text-gray-500 dark:text-gray-500 text-sm font-semibold rounded-full border border-gray-200 dark:border-[#2a2a2a]"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>Semua rekomendasi sudah dimuat</span>
+                </div>
+              ) : (
+                <button
+                  id="load-more-recommendations-btn"
+                  onClick={() => loadMoreVideos()}
+                  disabled={isFetchingMore}
+                  className={`flex items-center gap-2.5 px-6 py-3 text-sm font-semibold rounded-full border shadow-xs hover:shadow-md transition-all active:scale-95 disabled:opacity-60 ${
+                    loadMoreStatus === 'error'
+                      ? 'bg-red-50 hover:bg-red-100 dark:bg-red-950/30 dark:hover:bg-red-950/50 text-red-600 dark:text-red-400 border-red-200 dark:border-red-900/50'
+                      : 'bg-gray-100 hover:bg-gray-200 dark:bg-[#222222] dark:hover:bg-[#2a2a2a] text-gray-800 dark:text-gray-200 border-gray-200 dark:border-[#333333]'
+                  }`}
+                >
+                  {isFetchingMore ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin text-red-600" />
+                      <span>Memuat rekomendasi baru...</span>
+                    </>
+                  ) : loadMoreStatus === 'error' ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 text-red-600 dark:text-red-400" />
+                      <span>Gagal memuat, coba lagi</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-4 h-4 text-amber-500" />
+                      <span>Muat Lebih Banyak Rekomendasi</span>
+                    </>
+                  )}
+                </button>
+              )}
             </div>
           )}
         </div>

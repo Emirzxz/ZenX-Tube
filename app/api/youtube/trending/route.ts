@@ -68,8 +68,9 @@ function getRandomQueries(explicitCategory?: string): { category: string; query:
   const categories = Object.keys(MASTER_TOPIC_POOLS);
   const shuffledCats = [...categories].sort(() => 0.5 - Math.random());
 
-  // Pick 5 varied categories per batch to keep load ultra light and fast
-  for (const cat of shuffledCats.slice(0, 5)) {
+  // Pick 6 varied categories per batch to build a larger stable pool
+  // (enough for 5-6 "load more" pages) while keeping load light and fast
+  for (const cat of shuffledCats.slice(0, 6)) {
     const pool = MASTER_TOPIC_POOLS[cat];
     const randomIndex = Math.floor(Math.random() * pool.length);
     queries.push({ category: cat, query: pool[randomIndex] });
@@ -78,32 +79,41 @@ function getRandomQueries(explicitCategory?: string): { category: string; query:
   return queries;
 }
 
-// In-memory short cache to prevent redundant simultaneous requests while keeping feed fresh
-const homeCache = new Map<string, { timestamp: number; videos: any[] }>();
+// Fixed page size for the "load more" pagination over a stable cached batch
+const PAGE_SIZE = 10;
+
+// In-memory batch cache: stores the FULL ordered recommendation batch per
+// (category, day) so each "page" returns a genuine slice of new videos
+// instead of re-rolling the same random queries (which returned duplicates
+// and made the "load more" button appear to do nothing).
+const batchCache = new Map<string, { timestamp: number; videos: any[] }>();
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const explicitCategory = searchParams.get('category') || '';
   const dateParam = searchParams.get('date') || '';
-  const pageParam = parseInt(searchParams.get('page') || '1', 10);
+  const pageParam = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
   const refreshParam = searchParams.get('refresh') === 'true';
 
   const now = new Date();
   const todayKey = dateParam || `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
 
-  const cacheKey = `cat_${explicitCategory || 'all'}_page_${pageParam}`;
-  const cached = homeCache.get(cacheKey);
+  const cacheKey = `batch_${explicitCategory || 'all'}_${todayKey}`;
+  const cached = batchCache.get(cacheKey);
 
-  // Return cached result if valid (cached for 5 minutes)
-  if (!refreshParam && cached && Date.now() - cached.timestamp < 5 * 60 * 1000 && cached.videos.length >= 10) {
-    const randomized = [...cached.videos].sort(() => 0.5 - Math.random());
+  // Serve the requested slice from the cached full batch (valid for 5 minutes)
+  if (!refreshParam && cached && Date.now() - cached.timestamp < 5 * 60 * 1000) {
+    const { videos } = cached;
+    const start = (pageParam - 1) * PAGE_SIZE;
+    const slice = videos.slice(start, start + PAGE_SIZE);
     return NextResponse.json(
       {
-        results: randomized,
-        count: randomized.length,
+        results: slice,
+        count: slice.length,
         page: pageParam,
-        source: 'memory-cache',
+        hasMore: start + slice.length < videos.length,
         dayKey: todayKey,
+        source: 'memory-cache',
       },
       {
         headers: {
@@ -119,7 +129,7 @@ export async function GET(req: NextRequest) {
     // Fast parallel fetch using InnerTube API with fallback
     const queryPromises = activeQueries.map(async ({ category, query }) => {
       // 1. Tier 1: InnerTube API
-      const innerTubeResults = await searchViaInnerTube(query, 12, category);
+      const innerTubeResults = await searchViaInnerTube(query, 15, category);
       if (innerTubeResults.length >= 4) {
         return innerTubeResults;
       }
@@ -127,7 +137,7 @@ export async function GET(req: NextRequest) {
       // 2. Tier 2: youtube-sr fallback
       try {
         const srList = await YouTube.search(query, {
-          limit: 8,
+          limit: 12,
           type: 'video',
           safeSearch: false,
         });
@@ -206,17 +216,22 @@ export async function GET(req: NextRequest) {
     }
 
     if (interleaved.length > 0) {
-      homeCache.set(cacheKey, {
+      batchCache.set(cacheKey, {
         timestamp: Date.now(),
         videos: interleaved,
       });
     }
 
+    // Serve the requested page slice from the fresh full batch
+    const start = (pageParam - 1) * PAGE_SIZE;
+    const slice = interleaved.slice(start, start + PAGE_SIZE);
+
     return NextResponse.json(
       {
-        results: interleaved,
-        count: interleaved.length,
+        results: slice,
+        count: slice.length,
         page: pageParam,
+        hasMore: start + slice.length < interleaved.length,
         dayKey: todayKey,
         source: 'live-multi-category-engine',
       },
@@ -228,12 +243,23 @@ export async function GET(req: NextRequest) {
     );
   } catch (error) {
     console.error('Trending fetch notice:', error);
-    // Return curated fallback so page is NEVER empty or 500
+    // Fall back to curated videos as a stable batch so pagination still works
+    // (each page returns a new slice instead of the same duplicates).
+    const fallbackBatch = INITIAL_VIDEOS;
+    batchCache.set(cacheKey, {
+      timestamp: Date.now(),
+      videos: fallbackBatch,
+    });
+
+    const start = (pageParam - 1) * PAGE_SIZE;
+    const slice = fallbackBatch.slice(start, start + PAGE_SIZE);
+
     return NextResponse.json(
       {
-        results: INITIAL_VIDEOS,
-        count: INITIAL_VIDEOS.length,
+        results: slice,
+        count: slice.length,
         page: pageParam,
+        hasMore: start + slice.length < fallbackBatch.length,
         dayKey: todayKey,
         source: 'curated-fallback',
       },

@@ -120,6 +120,7 @@ interface AppContextType {
   fetchTrendingVideos: (forceRefresh?: boolean, category?: string) => Promise<void>;
   loadMoreVideos: () => Promise<void>;
   isFetchingMore: boolean;
+  loadMoreStatus: 'idle' | 'loading' | 'done' | 'error';
 
   shareModalVideo: Video | null;
   setShareModalVideo: (video: Video | null) => void;
@@ -210,6 +211,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isLoadingVideos, setIsLoadingVideos] = useState<boolean>(true);
   const [isFetchingMore, setIsFetchingMore] = useState<boolean>(false);
   const [recommendationPage, setRecommendationPage] = useState<number>(1);
+  // Visible state for the "load more" button so it never appears to do nothing
+  // (idle = can load, loading = fetching, done = no more new videos, error = retry)
+  const [loadMoreStatus, setLoadMoreStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
   const [shareModalVideo, setShareModalVideo] = useState<Video | null>(null);
   const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
   const [dismissedNotificationIds, setDismissedNotificationIds] = useState<string[]>([]);
@@ -637,6 +641,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       console.log('Daily trending sync notice:', e);
     } finally {
       setIsLoadingVideos(false);
+      // Fresh batch arrived: allow loading more again
+      setLoadMoreStatus('idle');
     }
   }, []);
 
@@ -644,26 +650,49 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const loadMoreVideos = useCallback(async () => {
     if (isFetchingMore) return;
     setIsFetchingMore(true);
+    setLoadMoreStatus('loading');
     try {
       const nextPage = recommendationPage + 1;
       const catParam = selectedCategory && selectedCategory !== 'All' ? `&category=${encodeURIComponent(selectedCategory)}` : '';
       const res = await fetch(`/api/youtube/trending?page=${nextPage}${catParam}&_t=${Date.now()}`);
-      if (!res.ok) return;
+      if (!res.ok) {
+        setLoadMoreStatus('error');
+        return;
+      }
       const data = await res.json();
       if (Array.isArray(data.results) && data.results.length > 0) {
+        let added = 0;
         setVideos((prev) => {
           const existingIds = new Set(prev.map((v) => v.id));
           const newUnique = (data.results as Video[]).filter((v) => !existingIds.has(v.id));
+          added = newUnique.length;
           return [...prev, ...newUnique];
         });
-        setRecommendationPage(nextPage);
+        // Only advance the page when new videos were actually appended;
+        // otherwise the fetch would return the same slice forever.
+        if (added > 0) {
+          setRecommendationPage(nextPage);
+          setLoadMoreStatus('idle');
+        } else {
+          setLoadMoreStatus('done');
+        }
+      } else {
+        // Empty slice: the batch is exhausted
+        setLoadMoreStatus('done');
       }
     } catch (err) {
       console.warn('Error loading more recommendations:', err);
+      setLoadMoreStatus('error');
     } finally {
       setIsFetchingMore(false);
     }
   }, [isFetchingMore, recommendationPage, selectedCategory]);
+
+  // Switching categories starts a fresh "load more" cycle
+  useEffect(() => {
+    const resetTimer = setTimeout(() => setLoadMoreStatus('idle'), 0);
+    return () => clearTimeout(resetTimer);
+  }, [selectedCategory]);
 
   // Fetch fresh recommendations on mount and sync periodically (every 5 minutes)
   useEffect(() => {
@@ -1366,6 +1395,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         fetchTrendingVideos,
         loadMoreVideos,
         isFetchingMore,
+        loadMoreStatus,
         shareModalVideo,
         setShareModalVideo,
         notifications,
