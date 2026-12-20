@@ -33,6 +33,18 @@ function extractYouTubeVideoId(input: string): string | null {
 
 // Memory cache for recent searches (TTL 5 minutes for extreme high performance)
 const searchCache = new Map<string, { timestamp: number; results: any[] }>();
+const SEARCH_CACHE_MAX_ENTRIES = 200;
+
+function setSearchCache(key: string, results: any[]) {
+  searchCache.set(key, { timestamp: Date.now(), results });
+  // Evict the oldest entries so the map cannot grow unbounded on a
+  // long-running server.
+  while (searchCache.size > SEARCH_CACHE_MAX_ENTRIES) {
+    const oldest = searchCache.keys().next().value;
+    if (oldest === undefined) break;
+    searchCache.delete(oldest);
+  }
+}
 
 // HTML scraper parser to extract full ytInitialData search results
 async function searchViaYouTubeHTML(query: string, limit = 40) {
@@ -190,7 +202,7 @@ function searchCuratedVideos(query: string): Video[] {
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const query = searchParams.get('q') || '';
-  const limit = parseInt(searchParams.get('limit') || '50', 10);
+  const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '50', 10) || 50));
 
   if (!query.trim()) {
     return NextResponse.json({ results: [] });
@@ -356,10 +368,7 @@ export async function GET(req: NextRequest) {
 
   // Save to memory cache
   if (combinedResults.length > 0) {
-    searchCache.set(cacheKey, {
-      timestamp: Date.now(),
-      results: combinedResults,
-    });
+    setSearchCache(cacheKey, combinedResults);
   }
 
   return NextResponse.json(

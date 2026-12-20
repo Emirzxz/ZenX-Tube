@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { AppProvider } from '@/context/AppContext';
 import { PWARegister } from '@/components/PWA/PWARegister';
+import { DebugPanelLoader } from '@/components/Debug/DebugPanelLoader';
 
 export const viewport: Viewport = {
   themeColor: '#000000',
@@ -9,6 +10,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   userScalable: true,
+  viewportFit: 'cover',
 };
 
 export const metadata: Metadata = {
@@ -63,6 +65,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AppProvider>
           {children}
           <PWARegister />
+          <DebugPanelLoader />
         </AppProvider>
       </body>
     </html>

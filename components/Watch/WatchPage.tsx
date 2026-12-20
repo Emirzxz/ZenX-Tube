@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   ThumbsUp,
   ThumbsDown,
@@ -25,6 +25,7 @@ import { YouTubePlayer } from './YouTubePlayer';
 import { Video } from '@/types';
 import { useDeArrow } from '@/hooks/useDeArrow';
 import { formatCompactViews, formatExactViews } from '@/lib/youtube-views';
+import { getAutoplayNext, setAutoplayNext } from '@/lib/player-preferences';
 
 const RelatedVideoRow: React.FC<{
   video: Video;
@@ -152,10 +153,29 @@ export const WatchPage: React.FC = () => {
 
   const { title: watchVideoTitle } = useDeArrow(activeVideo);
   const [isDescExpanded, setIsDescExpanded] = useState(false);
-  const [isAutoplay, setIsAutoplay] = useState(true);
-  const [dynamicRelated, setDynamicRelated] = useState<Video[]>([]);
-  const [isLoadingRelated, setIsLoadingRelated] = useState(false);
+  const [isAutoplay, setIsAutoplay] = useState<boolean>(() => getAutoplayNext());
+
+  // Persist the autoplay-next preference across reloads and sessions.
+  const toggleAutoplay = () => {
+    setIsAutoplay((prev) => {
+      const next = !prev;
+      setAutoplayNext(next);
+      return next;
+    });
+  };
   const [liveDetails, setLiveDetails] = useState<Partial<Video> | null>(null);
+
+  // Related feed is stored together with the video id it belongs to, so a
+  // previous video's recommendations are never shown for the new one and no
+  // synchronous state reset is needed inside the fetch effect.
+  const [relatedFeed, setRelatedFeed] = useState<{
+    videoId: string;
+    items: Video[];
+    page: number;
+    hasMore: boolean;
+    error: string | null;
+  }>({ videoId: '', items: [], page: 1, hasMore: false, error: null });
+  const [isLoadingMoreRelated, setIsLoadingMoreRelated] = useState(false);
 
   // Swipe down gesture to pop up - exclusively attached to top drag handle
   const [touchStartY, setTouchStartY] = useState<number | null>(null);
@@ -286,26 +306,55 @@ export const WatchPage: React.FC = () => {
     let isSubscribed = true;
 
     const fetchRelated = async () => {
-      setIsLoadingRelated(true);
       try {
         const rawYtId = activeYoutubeId || (activeVideoId.startsWith('yt-') ? activeVideoId.replace(/^yt-/, '') : '');
         const res = await fetch(
           `/api/youtube/related?videoId=${encodeURIComponent(rawYtId)}&title=${encodeURIComponent(
             activeVideoTitle || ''
-          )}&channel=${encodeURIComponent(activeChannelTitle || '')}`
+          )}&channel=${encodeURIComponent(activeChannelTitle || '')}&page=1&limit=20`
         );
 
-        if (!res.ok) return;
+        if (!isSubscribed) return;
+        if (!res.ok) {
+          setRelatedFeed({
+            videoId: activeVideoId,
+            items: [],
+            page: 1,
+            hasMore: false,
+            error: 'Could not load recommendations.',
+          });
+          return;
+        }
         const data = await res.json();
+        if (!isSubscribed) return;
 
-        if (isSubscribed && Array.isArray(data.results) && data.results.length > 0) {
-          setDynamicRelated(data.results);
+        if (Array.isArray(data.results) && data.results.length > 0) {
+          setRelatedFeed({
+            videoId: activeVideoId,
+            items: data.results,
+            page: 1,
+            hasMore: Boolean(data.hasMore),
+            error: null,
+          });
+        } else {
+          setRelatedFeed({
+            videoId: activeVideoId,
+            items: [],
+            page: 1,
+            hasMore: false,
+            error: data?.error || 'No recommendations available for this video.',
+          });
         }
       } catch (err) {
         console.warn('Failed to load related videos from API:', err);
-      } finally {
         if (isSubscribed) {
-          setIsLoadingRelated(false);
+          setRelatedFeed({
+            videoId: activeVideoId,
+            items: [],
+            page: 1,
+            hasMore: false,
+            error: 'Network error while loading recommendations.',
+          });
         }
       }
     };
@@ -316,6 +365,56 @@ export const WatchPage: React.FC = () => {
       isSubscribed = false;
     };
   }, [activeVideoId, activeYoutubeId, activeVideoTitle, activeChannelTitle]);
+
+  // Only show related results that belong to the current video; while the new
+  // video's list is still loading, the derived state reads as "loading".
+  const relatedIsCurrent = relatedFeed.videoId === activeVideoId;
+  const dynamicRelated = relatedIsCurrent ? relatedFeed.items : [];
+  const relatedHasMore = relatedIsCurrent && relatedFeed.hasMore;
+  const relatedError = relatedIsCurrent ? relatedFeed.error : null;
+  const isLoadingRelated = !relatedIsCurrent;
+
+  const loadMoreRelated = useCallback(async () => {
+    if (isLoadingMoreRelated || !relatedHasMore) return;
+    setIsLoadingMoreRelated(true);
+    const currentVideoId = activeVideoId || '';
+    try {
+      const rawYtId =
+        activeYoutubeId || (currentVideoId.startsWith('yt-') ? currentVideoId.replace(/^yt-/, '') : '');
+      const nextPage = relatedFeed.page + 1;
+      const res = await fetch(
+        `/api/youtube/related?videoId=${encodeURIComponent(rawYtId)}&title=${encodeURIComponent(
+          activeVideoTitle || ''
+        )}&channel=${encodeURIComponent(activeChannelTitle || '')}&page=${nextPage}&limit=20`
+      );
+      if (!res.ok) return;
+      const data = await res.json();
+      const incoming: Video[] = Array.isArray(data.results) ? data.results : [];
+      setRelatedFeed((prev) => {
+        if (prev.videoId !== currentVideoId) return prev;
+        const seen = new Set(prev.items.map((v) => v.youtubeId || v.id));
+        const unique = incoming.filter((v) => !seen.has(v.youtubeId || v.id) && v.id !== currentVideoId);
+        return {
+          ...prev,
+          items: [...prev.items, ...unique],
+          page: nextPage,
+          hasMore: Boolean(data.hasMore) && incoming.length > 0,
+        };
+      });
+    } catch {
+      // keep the existing list on failure
+    } finally {
+      setIsLoadingMoreRelated(false);
+    }
+  }, [
+    isLoadingMoreRelated,
+    relatedHasMore,
+    relatedFeed.page,
+    activeYoutubeId,
+    activeVideoId,
+    activeVideoTitle,
+    activeChannelTitle,
+  ]);
 
   if (!activeVideo) return null;
 
@@ -355,8 +454,12 @@ export const WatchPage: React.FC = () => {
   };
 
   const handleVideoEnded = () => {
-    if (isAutoplay && relatedVideos.length > 0) {
-      playVideoById(relatedVideos[0].id, relatedVideos[0]);
+    if (!isAutoplay) return;
+    // Never autoplay the video that just ended (related API results can
+    // include it); pick the first genuinely different recommendation.
+    const nextVideo = relatedVideos.find((v) => v.id !== activeVideo?.id);
+    if (nextVideo) {
+      playVideoById(nextVideo.id, nextVideo);
     }
   };
 
@@ -651,7 +754,7 @@ export const WatchPage: React.FC = () => {
               <span className="text-xs text-gray-500 dark:text-gray-400">Autoplay</span>
               <button
                 id="watch-toggle-autoplay-btn"
-                onClick={() => setIsAutoplay(!isAutoplay)}
+                onClick={toggleAutoplay}
                 className={`w-9 h-5 rounded-full transition-colors relative ${
                   isAutoplay ? 'bg-blue-600' : 'bg-gray-300 dark:bg-[#404040]'
                 }`}
@@ -667,10 +770,18 @@ export const WatchPage: React.FC = () => {
 
           {/* Related Video Cards list */}
           <div className="space-y-3">
-            {isLoadingRelated && relatedVideos.length === 0 && (
+            {isLoadingRelated && dynamicRelated.length === 0 && (
               <div className="flex items-center justify-center py-6 gap-2 text-xs text-gray-500">
                 <Loader2 className="w-4 h-4 animate-spin text-red-600" />
                 <span>Loading recommended videos...</span>
+              </div>
+            )}
+            {!isLoadingRelated && relatedError && dynamicRelated.length === 0 && localRelevantVideos.length === 0 && (
+              <div
+                role="status"
+                className="px-3 py-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/60 text-xs text-red-700 dark:text-red-300"
+              >
+                {relatedError}
               </div>
             )}
             {relatedVideos.map((video, idx) => (
@@ -681,6 +792,23 @@ export const WatchPage: React.FC = () => {
                 onOpenChannel={(title, avatar) => openChannel(title, avatar)}
               />
             ))}
+            {relatedHasMore && !isLoadingRelated && (
+              <button
+                id="watch-load-more-related-btn"
+                onClick={loadMoreRelated}
+                disabled={isLoadingMoreRelated}
+                className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-[#222] dark:hover:bg-[#2a2a2a] text-xs font-semibold text-gray-700 dark:text-gray-200 disabled:opacity-60 transition-colors"
+              >
+                {isLoadingMoreRelated ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-red-600" />
+                    <span>Loading more...</span>
+                  </>
+                ) : (
+                  <span>Show more recommendations</span>
+                )}
+              </button>
+            )}
           </div>
         </div>
       </div>

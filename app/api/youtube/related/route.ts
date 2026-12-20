@@ -1,271 +1,299 @@
 import { NextRequest, NextResponse } from 'next/server';
 import YouTube from 'youtube-sr';
-import { parseYouTubeViews } from '@/lib/youtube-views';
+import { Video } from '@/types';
 import { safeFetchYouTube } from '@/lib/youtube-fetch';
+import {
+  TimedCache,
+  continuationItems,
+  dedupeVideos,
+  extractContinuationToken,
+  extractInitialData,
+  extractVideos,
+  extractWatchNextToken,
+  innertubePost,
+  relevanceScore,
+} from '@/lib/youtube-recommendations';
 
-// Helper to clean and sanitize title for search queries
-function getSearchKeywords(title: string, channelTitle: string): string {
-  if (!title) return channelTitle || 'trending';
-  // Remove special characters, brackets, hashtags, boilerplate
-  const cleanTitle = title
-    .replace(/[\[\]\(\)\{\}\#\|]/g, ' ')
-    .replace(/\b(official music video|official video|official audio|full album|video clip|4k|hd|mv|crash course|full course)\b/gi, '')
+export const dynamic = 'force-dynamic';
+
+interface RelatedEntry {
+  items: Video[];
+  token: string | null;
+  source: string;
+  expires: number;
+}
+
+// Watch-page related lists are cached per video so scrolling "Up next" and
+// re-opening the same video do not hammer YouTube.
+const relatedCache = new TimedCache<RelatedEntry>(300);
+const CACHE_TTL_MS = 5 * 60 * 1000;
+
+// Concurrent requests for the same video share one upstream fetch.
+const inFlight = new Map<string, Promise<RelatedEntry | null>>();
+
+function cleanVideoId(raw: string): string {
+  return raw
+    .replace(/^short-yt-/, '')
+    .replace(/^short-/, '')
+    .replace(/^yt-/, '')
     .trim();
-
-  const words = cleanTitle.split(/\s+/).filter((w) => w.length > 2);
-  const topWords = words.slice(0, 4).join(' ');
-  return topWords || cleanTitle;
 }
 
-// Scrape YouTube Watch Page for real-time recommendations (secondaryResults)
-async function scrapeRelatedFromWatchPage(videoId: string) {
+function getSearchKeywords(title: string, channelTitle: string): string {
+  if (!title) return channelTitle || '';
+  const clean = title
+    .replace(/[\[\](){}#|]/g, ' ')
+    .replace(
+      /\b(official music video|official video|official audio|full album|video clip|4k|hd|mv|lyrics?|full video|terbaru)\b/gi,
+      ''
+    )
+    .replace(/\s+/g, ' ')
+    .trim();
+  const words = clean.split(' ').filter((w) => w.length > 2);
+  return words.slice(0, 6).join(' ') || clean;
+}
+
+/** Newest format of the watch page "Up next" list (lockupViewModel). */
+async function fetchViaNext(videoId: string, limit: number, followPages = 1): Promise<RelatedEntry | null> {
+  const data = await innertubePost('next', { videoId }, 5000);
+  if (!data) return null;
+
+  const items = extractVideos(data, { category: 'Related', limit, exclude: [videoId] });
+  let token = extractWatchNextToken(data);
+  const source = 'innertube-next';
+
+  if (items.length === 0 && !token) return null;
+
+  // Pull one continuation page so the first response is already substantial.
+  for (let page = 0; page < followPages && items.length < limit && token; page++) {
+    const pageData = await innertubePost('next', { continuation: token }, 5000, 0);
+    if (!pageData) break;
+    const appended = continuationItems(pageData);
+    const more = extractVideos(appended, {
+      category: 'Related',
+      limit: limit - items.length,
+      exclude: [videoId],
+      seen: new Set(items.map((v) => v.youtubeId)),
+    });
+    if (more.length === 0) {
+      token = null;
+      break;
+    }
+    items.push(...more);
+    token = extractContinuationToken(appended);
+  }
+
+  return { items, token, source, expires: Date.now() + CACHE_TTL_MS };
+}
+
+/** HTML watch page scrape (legacy fallback). */
+async function fetchViaWatchHtml(videoId: string, limit: number): Promise<RelatedEntry | null> {
+  const html = await safeFetchYouTube(`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`, 2, 6000);
+  if (!html) return null;
+  const data = extractInitialData(html);
+  if (!data) return null;
+
+  const items = extractVideos(
+    data?.contents?.twoColumnWatchNextResults?.secondaryResults || data,
+    { category: 'Related', limit, exclude: [videoId] }
+  );
+  if (items.length === 0) return null;
+  return { items, token: extractWatchNextToken(data), source: 'watch-html', expires: Date.now() + CACHE_TTL_MS };
+}
+
+/** Topic search derived from the current video's title + channel. */
+async function fetchViaSearch(videoId: string, title: string, channel: string, limit: number): Promise<RelatedEntry | null> {
+  const keywords = getSearchKeywords(title, channel);
+  const query = channel && keywords ? `${channel} ${keywords}` : keywords || channel;
+  if (!query.trim()) return null;
+
+  const data = await innertubePost('search', { query }, 5000);
+  if (data) {
+    const items = extractVideos(data, { category: 'Related', limit, exclude: [videoId] });
+    if (items.length > 0) {
+      return { items, token: null, source: 'innertube-search', expires: Date.now() + CACHE_TTL_MS };
+    }
+  }
+
   try {
-    const watchUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
-    const html = await safeFetchYouTube(watchUrl, 2, 6000);
-    if (!html) return [];
-
-    const match =
-      html.match(/var ytInitialData = ({[\s\S]*?});<\/script>/) ||
-      html.match(/window\["ytInitialData"\] = ({[\s\S]*?});<\/script>/) ||
-      html.match(/ytInitialData\s*=\s*({.+?});/);
-
-    if (!match || !match[1]) return [];
-
-    const data = JSON.parse(match[1]);
-    const results: any[] = [];
-    const seen = new Set<string>();
-    seen.add(videoId);
-
-    function extractVideo(v: any) {
-      if (!v || !v.videoId) return;
-      const vId = v.videoId;
-      if (seen.has(vId)) return;
-      seen.add(vId);
-
-      const title =
-        v.title?.runs?.[0]?.text ||
-        v.title?.simpleText ||
-        v.headline?.simpleText ||
-        'Related Video';
-
-      const channelTitle =
-        v.shortBylineText?.runs?.[0]?.text ||
-        v.ownerText?.runs?.[0]?.text ||
-        v.longBylineText?.runs?.[0]?.text ||
-        'YouTube Creator';
-
-      const channelId =
-        v.ownerText?.runs?.[0]?.navigationEndpoint?.browseEndpoint?.browseId ||
-        v.shortBylineText?.runs?.[0]?.navigationEndpoint?.browseEndpoint?.browseId ||
-        `c-${vId}`;
-
-      const uploadedAt =
-        v.publishedTimeText?.simpleText ||
-        (Array.isArray(v.publishedTimeText?.runs) ? v.publishedTimeText.runs.map((r: any) => r.text).join('') : '') ||
-        'Recommended';
-
-      const duration =
-        v.lengthText?.simpleText ||
-        (Array.isArray(v.lengthText?.runs) ? v.lengthText.runs.map((r: any) => r.text).join('') : '') ||
-        '10:00';
-
-      const thumb =
-        v.thumbnail?.thumbnails?.[v.thumbnail.thumbnails.length - 1]?.url ||
-        `https://i.ytimg.com/vi/${vId}/hqdefault.jpg`;
-
-      const numericViews = parseYouTubeViews(v.viewCountText, v.shortViewCountText, 85000);
-
-      results.push({
-        id: `yt-${vId}`,
-        youtubeId: vId,
-        title,
-        description: `Watch "${title}" by ${channelTitle} on ZenX Tube.`,
-        channelTitle,
-        channelId,
-        channelAvatar:
-          v.channelThumbnailSupportedRenderers?.channelThumbnailWithLinkRenderer?.thumbnail?.thumbnails?.[0]?.url ||
-          `https://picsum.photos/seed/${encodeURIComponent(channelTitle)}/100/100`,
-        subscriberCount: '100K+',
-        verified: Boolean(v.ownerBadges?.length || v.badges?.length),
-        thumbnailUrl: thumb,
-        views: numericViews,
-        likes: Math.round(numericViews * 0.04) || 6000,
-        dislikes: 10,
-        uploadedAt,
-        duration,
-        category: 'Related',
-        tags: [channelTitle, 'Related', 'Recommended'],
-        commentsCount: Math.round(numericViews * 0.002) || 200,
-      });
+    const list = await YouTube.search(query, { limit: limit + 5, type: 'video', safeSearch: false });
+    const items = (list || []).map((item: any) => ({
+      id: `yt-${item.id}`,
+      youtubeId: item.id,
+      title: item.title,
+      description: item.description || '',
+      channelTitle: item.channel?.name || 'YouTube Creator',
+      channelId: item.channel?.id || `c-${item.id}`,
+      channelAvatar: item.channel?.icon?.url || '',
+      subscriberCount: item.channel?.subscribers || '',
+      verified: Boolean(item.channel?.verified),
+      thumbnailUrl: item.thumbnail?.url || `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`,
+      views: typeof item.views === 'number' ? item.views : 0,
+      likes: 0,
+      dislikes: 0,
+      uploadedAt: item.uploadedAt || '',
+      duration: item.durationFormatted || '',
+      category: 'Related',
+      tags: [item.channel?.name || 'YouTube', 'Related'],
+      commentsCount: 0,
+    })) as Video[];
+    if (items.length > 0) {
+      return { items, token: null, source: 'youtube-sr', expires: Date.now() + CACHE_TTL_MS };
     }
-
-    function walk(node: any) {
-      if (!node || typeof node !== 'object') return;
-
-      if (node.compactVideoRenderer) {
-        extractVideo(node.compactVideoRenderer);
-      } else if (node.videoRenderer) {
-        extractVideo(node.videoRenderer);
-      }
-
-      for (const key of Object.keys(node)) {
-        walk(node[key]);
-      }
-    }
-
-    walk(data?.contents?.twoColumnWatchNextResults?.secondaryResults || data);
-    return results;
   } catch {
-    return [];
+    // fall through
   }
+  return null;
 }
 
-// Scrape YouTube HTML search as guaranteed fallback
-async function searchRelatedViaHTML(query: string, currentVideoId: string, limit = 16) {
-  try {
-    const searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}&sp=EgIQAQ%253D%253D`;
-    const html = await safeFetchYouTube(searchUrl, 2, 5000);
-    if (!html) return [];
+async function resolveRelated(
+  videoId: string,
+  title: string,
+  channel: string,
+  limit: number
+): Promise<RelatedEntry | null> {
+  const cacheKey = videoId || `q:${(channel + title).toLowerCase()}`;
+  const cached = relatedCache.get(cacheKey);
+  if (cached) return cached;
 
-    const match =
-      html.match(/var ytInitialData = ({[\s\S]*?});<\/script>/) ||
-      html.match(/window\["ytInitialData"\] = ({[\s\S]*?});<\/script>/) ||
-      html.match(/ytInitialData\s*=\s*({.+?});/);
+  const existing = inFlight.get(cacheKey);
+  if (existing) return existing;
 
-    if (!match || !match[1]) return [];
+  const promise = (async () => {
+    // Relevance order: watch-next → HTML watch page → topic search.
+    const tiers: Array<() => Promise<RelatedEntry | null>> = [];
+    if (videoId) {
+      tiers.push(() => fetchViaNext(videoId, limit));
+      tiers.push(() => fetchViaWatchHtml(videoId, limit));
+    }
+    tiers.push(() => fetchViaSearch(videoId, title, channel, limit));
 
-    const data = JSON.parse(match[1]);
-    const results: any[] = [];
-    const seen = new Set<string>();
-    if (currentVideoId) seen.add(currentVideoId);
+    const lists: Video[][] = [];
+    let source = 'empty';
+    let token: string | null = null;
 
-    function walk(node: any) {
-      if (!node || typeof node !== 'object') return;
-
-      if (node.videoRenderer?.videoId) {
-        const v = node.videoRenderer;
-        const vId = v.videoId;
-        if (vId && !seen.has(vId) && results.length < limit) {
-          seen.add(vId);
-
-          const title = v.title?.runs?.[0]?.text || v.title?.simpleText || 'Related Video';
-          const channelTitle = v.ownerText?.runs?.[0]?.text || v.shortBylineText?.runs?.[0]?.text || 'YouTube Creator';
-          const numericViews = parseYouTubeViews(v.viewCountText, v.shortViewCountText, 65000);
-
-          results.push({
-            id: `yt-${vId}`,
-            youtubeId: vId,
-            title,
-            description: `Watch "${title}" by ${channelTitle} on ZenX Tube.`,
-            channelTitle,
-            channelId:
-              v.ownerText?.runs?.[0]?.navigationEndpoint?.browseEndpoint?.browseId ||
-              v.shortBylineText?.runs?.[0]?.navigationEndpoint?.browseEndpoint?.browseId ||
-              `c-${vId}`,
-            channelAvatar:
-              v.channelThumbnailSupportedRenderers?.channelThumbnailWithLinkRenderer?.thumbnail?.thumbnails?.[0]?.url ||
-              `https://picsum.photos/seed/${encodeURIComponent(channelTitle)}/100/100`,
-            subscriberCount: '100K+',
-            verified: Boolean(v.ownerBadges?.length),
-            thumbnailUrl: `https://i.ytimg.com/vi/${vId}/hqdefault.jpg`,
-            views: numericViews,
-            likes: Math.round(numericViews * 0.04) || 4000,
-            dislikes: 8,
-            uploadedAt: v.publishedTimeText?.simpleText || 'Recently',
-            duration: v.lengthText?.simpleText || '10:00',
-            category: 'Related',
-            tags: [channelTitle, 'Related'],
-            commentsCount: Math.round(numericViews * 0.002) || 120,
-          });
-        }
-      }
-
-      for (const key of Object.keys(node)) {
-        walk(node[key]);
+    for (const tier of tiers) {
+      try {
+        const entry = await tier();
+        if (!entry) continue;
+        lists.push(entry.items);
+        source = entry.source;
+        token = entry.token;
+        // Enough relevant material after the first productive tier?
+        if (dedupeVideos(lists, [videoId]).length >= Math.min(limit, 12)) break;
+      } catch {
+        // try next tier
       }
     }
 
-    walk(data);
-    return results;
-  } catch (e) {
-    console.warn('HTML search for related videos notice:', e);
-    return [];
+    const merged = dedupeVideos(lists, [videoId]);
+    if (merged.length === 0) return null;
+
+    // Same-channel / same-topic items first, preserving YouTube's own order as
+    // a stable tiebreaker.
+    const ranked = merged
+      .map((video, index) => ({ video, index, score: relevanceScore(video, { channelId: undefined, channelTitle: channel, title }) }))
+      .sort((a, b) => b.score - a.score || a.index - b.index)
+      .map((entry) => entry.video);
+
+    const result: RelatedEntry = {
+      items: ranked.slice(0, Math.max(limit, 40)),
+      token,
+      source,
+      expires: Date.now() + CACHE_TTL_MS,
+    };
+    relatedCache.set(cacheKey, result, CACHE_TTL_MS);
+    return result;
+  })().finally(() => inFlight.delete(cacheKey));
+
+  inFlight.set(cacheKey, promise);
+  return promise;
+}
+
+/**
+ * Extend a cached related list with the next YouTube continuation page.
+ * Mutates the cached entry so later pages stay stable. Returns false when the
+ * list cannot grow.
+ */
+async function extendRelated(cacheKey: string): Promise<boolean> {
+  const entry = relatedCache.get(cacheKey);
+  if (!entry || !entry.token) return false;
+
+  const pageData = await innertubePost('next', { continuation: entry.token }, 5000, 0);
+  if (!pageData) {
+    entry.token = null;
+    return false;
   }
+
+  const appended = continuationItems(pageData);
+  const more = extractVideos(appended, {
+    category: 'Related',
+    limit: 40,
+    seen: new Set(entry.items.map((v) => v.youtubeId)),
+  });
+  entry.token = extractContinuationToken(appended);
+
+  if (more.length === 0) return false;
+  entry.items.push(...more);
+  relatedCache.set(cacheKey, entry, CACHE_TTL_MS);
+  return true;
 }
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
-  const rawId = searchParams.get('videoId') || '';
-  const videoId = rawId.replace(/^yt-/, '').trim();
+  const videoId = cleanVideoId(searchParams.get('videoId') || '');
   const title = searchParams.get('title') || '';
-  const channelTitle = searchParams.get('channel') || '';
-  const limit = parseInt(searchParams.get('limit') || '18', 10);
+  const channel = searchParams.get('channel') || '';
+  const limit = Math.min(Math.max(parseInt(searchParams.get('limit') || '20', 10) || 20, 1), 50);
+  const page = Math.max(parseInt(searchParams.get('page') || '1', 10) || 1, 1);
 
-  // Strategy 1: Real-time YouTube watch page recommendation scraping
-  if (videoId && !videoId.startsWith('v-')) {
-    const scraped = await scrapeRelatedFromWatchPage(videoId);
-    if (scraped && scraped.length >= 4) {
-      return NextResponse.json({ results: scraped.slice(0, limit), source: 'watch-next' });
-    }
+  if (!videoId && !title && !channel) {
+    return NextResponse.json(
+      { results: [], page, hasMore: false, source: 'invalid' },
+      { status: 400 }
+    );
   }
 
-  // Strategy 2: Targeted search by Channel and Title keywords via HTML scraper
-  const keywords = getSearchKeywords(title, channelTitle);
-  const searchQuery = channelTitle ? `${channelTitle} ${keywords}` : keywords;
-
-  if (searchQuery.trim()) {
-    const htmlResults = await searchRelatedViaHTML(searchQuery, videoId, limit);
-    if (htmlResults.length >= 3) {
-      return NextResponse.json({ results: htmlResults, source: 'html-search' });
-    }
-  }
-
-  // Strategy 3: Targeted search via youtube-sr
   try {
-    const searchResults = await YouTube.search(searchQuery || 'trending video', {
-      limit: limit + 5,
-      type: 'video',
-      safeSearch: false,
-    });
-
-    if (searchResults && searchResults.length > 0) {
-      const formatted = searchResults
-        .filter((item) => item.id && item.title && item.id !== videoId)
-        .slice(0, limit)
-        .map((item) => {
-          const thumb =
-            item.thumbnail?.url ||
-            `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`;
-
-          return {
-            id: `yt-${item.id}`,
-            youtubeId: item.id,
-            title: item.title,
-            description: item.description || `Watch "${item.title}" by ${item.channel?.name || 'creator'} on ZenX Tube.`,
-            channelTitle: item.channel?.name || channelTitle || 'YouTube Creator',
-            channelId: item.channel?.id || `c-${item.channel?.name?.replace(/\s+/g, '-').toLowerCase() || item.id}`,
-            channelAvatar: item.channel?.icon?.url || `https://picsum.photos/seed/${encodeURIComponent(item.channel?.name || item.id || 'creator')}/100/100`,
-            subscriberCount: item.channel?.subscribers || '250K+',
-            verified: Boolean(item.channel?.verified),
-            thumbnailUrl: thumb,
-            views: typeof item.views === 'number' ? item.views : 120000,
-            likes: Math.floor((item.views || 100000) * 0.04) || 4500,
-            dislikes: 12,
-            uploadedAt: item.uploadedAt || 'Recommended',
-            duration: item.durationFormatted || '10:00',
-            category: 'Related',
-            tags: [item.channel?.name || channelTitle, 'Related'],
-            commentsCount: Math.floor((item.views || 100000) * 0.002) || 150,
-          };
-        });
-
-      if (formatted.length > 0) {
-        return NextResponse.json({ results: formatted, source: 'youtube-sr' });
-      }
+    const entry = await resolveRelated(videoId, title, channel, Math.max(limit * 2, 40));
+    if (!entry) {
+      return NextResponse.json(
+        { results: [], page, hasMore: false, source: 'empty', error: 'No recommendations available' },
+        { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' } }
+      );
     }
-  } catch (err) {
-    console.warn('Semantic search fallback notice:', err);
-  }
 
-  return NextResponse.json({ results: [], source: 'empty' });
+    const cacheKey = videoId || `q:${(channel + title).toLowerCase()}`;
+    const start = (page - 1) * limit;
+
+    // A page beyond what is cached: pull continuation pages until it is filled
+    // (bounded so a single request cannot loop forever).
+    for (let attempt = 0; attempt < 3 && page > 1 && entry.items.length < (page - 1) * limit + 1; attempt++) {
+      if (!(await extendRelated(cacheKey))) break;
+    }
+
+    const slice = entry.items.slice(start, start + limit);
+    const canExtend = Boolean(entry.token) || start + limit < entry.items.length;
+
+    return NextResponse.json(
+      {
+        results: slice,
+        page,
+        total: entry.items.length,
+        hasMore: canExtend,
+        source: entry.source,
+      },
+      {
+        headers: {
+          'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=86400',
+        },
+      }
+    );
+  } catch (error) {
+    console.warn('Related videos notice:', error);
+    return NextResponse.json(
+      { results: [], page, hasMore: false, source: 'error', error: 'Related lookup failed' },
+      { status: 200, headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
 }

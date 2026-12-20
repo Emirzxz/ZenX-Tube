@@ -17,9 +17,13 @@ import { UploadModal } from '@/components/Navbar/UploadModal';
 import { ShareModal } from '@/components/Navbar/ShareModal';
 import { LoginModal } from '@/components/Auth/LoginModal';
 import { useApp } from '@/context/AppContext';
+import { useAndroidNavigation } from '@/hooks/useAndroidNavigation';
 
 export default function Home() {
   const { activeVideo, currentView } = useApp();
+
+  // Android hardware back button + app lifecycle integration (no-op on web).
+  useAndroidNavigation();
 
   const isWatchMode = currentView === 'watch' && activeVideo !== null;
   const isShortsMode = currentView === 'shorts';

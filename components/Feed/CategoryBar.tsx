@@ -6,7 +6,7 @@ import { useApp } from '@/context/AppContext';
 import { CATEGORIES } from '@/data/videos';
 
 export const CategoryBar: React.FC = () => {
-  const { selectedCategory, setSelectedCategory, setSearchQuery, setActiveVideo, fetchTrendingVideos } = useApp();
+  const { selectedCategory, setSelectedCategory, setSearchQuery, setActiveVideo } = useApp();
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const handleScroll = (direction: 'left' | 'right') => {
@@ -20,9 +20,8 @@ export const CategoryBar: React.FC = () => {
     setSelectedCategory(category);
     setSearchQuery('');
     setActiveVideo(null);
-    if (category !== selectedCategory) {
-      fetchTrendingVideos(false, category);
-    }
+    // The feed reload is owned by AppContext's category effect, so a click and
+    // a programmatic category change follow the exact same path.
   };
 
   return (

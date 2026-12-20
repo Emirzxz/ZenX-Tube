@@ -1,5 +1,5 @@
 // ZenX Tube Service Worker for PWA Support
-const CACHE_NAME = 'zenx-cache-v2';
+const CACHE_NAME = 'zenx-cache-v3';
 const STATIC_ASSETS = [
   '/',
   '/manifest.json',
@@ -53,6 +53,27 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Navigations (HTML app shell) always go network-first so a new deploy is
+  // picked up immediately; the cached shell is only an offline fallback.
+  const isNavigation =
+    event.request.mode === 'navigate' ||
+    (event.request.headers.get('accept') || '').includes('text/html');
+
+  if (isNavigation) {
+    event.respondWith(
+      fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match(event.request).then((cached) => cached || caches.match('/')))
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       if (cachedResponse) {
@@ -60,8 +81,9 @@ self.addEventListener('fetch', (event) => {
         fetch(event.request)
           .then((networkResponse) => {
             if (networkResponse && networkResponse.status === 200) {
+              const copy = networkResponse.clone();
               caches.open(CACHE_NAME).then((cache) => {
-                cache.put(event.request, networkResponse);
+                cache.put(event.request, copy);
               });
             }
           })

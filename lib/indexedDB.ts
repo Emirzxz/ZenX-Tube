@@ -14,10 +14,11 @@ export interface AppStateData {
 }
 
 let dbInstance: IDBDatabase | null = null;
+let dbPromise: Promise<IDBDatabase> | null = null;
 
 function openDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    if (typeof window === 'undefined') {
+    if (typeof window === 'undefined' || typeof indexedDB === 'undefined') {
       return reject(new Error('IndexedDB is only available in browser'));
     }
 
@@ -37,6 +38,13 @@ function openDB(): Promise<IDBDatabase> {
 
     request.onsuccess = (event) => {
       dbInstance = (event.target as IDBOpenDBRequest).result;
+      // Another tab may request a version upgrade: release our connection
+      // instead of blocking that tab forever.
+      dbInstance.onversionchange = () => {
+        dbInstance?.close();
+        dbInstance = null;
+        dbPromise = null;
+      };
       resolve(dbInstance);
     };
 
@@ -44,13 +52,32 @@ function openDB(): Promise<IDBDatabase> {
       console.warn('IndexedDB open error:', (event.target as IDBOpenDBRequest).error);
       reject((event.target as IDBOpenDBRequest).error);
     };
+
+    // Fires when another tab holds an older version open. We reject instead
+    // of hanging forever; callers fall back to localStorage.
+    request.onblocked = () => {
+      console.warn('IndexedDB open blocked by another tab holding an old version.');
+      reject(new Error('IndexedDB open blocked'));
+    };
   });
+}
+
+function getDB(): Promise<IDBDatabase> {
+  if (!dbPromise) {
+    dbPromise = openDB().catch((err) => {
+      // Do not cache a failed open: allow a later retry (e.g. after the
+      // blocking tab is closed).
+      dbPromise = null;
+      throw err;
+    });
+  }
+  return dbPromise;
 }
 
 export async function getStoredItem<T>(key: string, defaultValue: T): Promise<T> {
   try {
-    const db = await openDB();
-    return new Promise((resolve) => {
+    const db = await getDB();
+    return await new Promise<T>((resolve) => {
       const tx = db.transaction('userState', 'readonly');
       const store = tx.objectStore('userState');
       const req = store.get(key);
@@ -82,14 +109,15 @@ export async function getStoredItem<T>(key: string, defaultValue: T): Promise<T>
 
 export async function setStoredItem<T>(key: string, value: T): Promise<void> {
   try {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
+    const db = await getDB();
+    await new Promise<void>((resolve, reject) => {
       const tx = db.transaction('userState', 'readwrite');
       const store = tx.objectStore('userState');
       const req = store.put({ key, value });
 
       req.onsuccess = () => {
-        // Also mirror to localStorage as backup
+        // Mirror to localStorage as a backup for environments where
+        // IndexedDB is later evicted.
         try {
           if (typeof window !== 'undefined') {
             localStorage.setItem(`zenx_${key}`, JSON.stringify(value));
@@ -101,6 +129,10 @@ export async function setStoredItem<T>(key: string, value: T): Promise<void> {
       req.onerror = () => {
         reject(req.error);
       };
+
+      // Resolve after the transaction actually commits, so a failing disk
+      // write is not reported as success.
+      tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
     });
   } catch (err) {
     console.warn(`IndexedDB write fallback for "${key}":`, err);

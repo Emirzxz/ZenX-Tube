@@ -119,3 +119,25 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* ==========================================================================
+   Safe-area utilities (Android edge-to-edge / notches / gesture nav bars)
+   Used by the mobile bottom nav, floating player, and drawers.
+   ========================================================================== */
+.safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.safe-area-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.safe-area-x {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* Bottom offsets that clear the mobile bottom nav + gesture bar. */
+.bottom-safe-nav {
+  bottom: calc(3.25rem + env(safe-area-inset-bottom, 0px));
+}

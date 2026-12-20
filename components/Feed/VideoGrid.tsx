@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   Video as VideoIcon,
   Search,
@@ -57,6 +57,8 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
     fetchTrendingVideos,
     loadMoreVideos,
     isFetchingMore,
+    hasMoreVideos,
+    feedError,
   } = useApp();
 
   const [directUrlInput, setDirectUrlInput] = useState<string>('');
@@ -282,6 +284,41 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
     setDirectUrlInput('');
   };
 
+  // Infinite scroll: fetch the next page when the sentinel nears the viewport.
+  // A ref guard prevents duplicate requests while one is in flight, and the
+  // observer is only attached on feed views (never search/history/etc.).
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const loadMoreRef = useRef(loadMoreVideos);
+  useEffect(() => {
+    loadMoreRef.current = loadMoreVideos;
+  }, [loadMoreVideos]);
+
+  const isFeedView =
+    (currentView === 'home' || currentView === 'trending') && !isSearchActive;
+
+  useEffect(() => {
+    if (!isFeedView) return;
+    const node = sentinelRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          loadMoreRef.current();
+        }
+      },
+      // Preload before the user reaches the bottom for smoother scrolling.
+      { rootMargin: '600px 0px' }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [isFeedView, displayedVideos.length]);
+
+  const handleRetry = useCallback(() => {
+    fetchTrendingVideos(false, selectedCategory);
+  }, [fetchTrendingVideos, selectedCategory]);
+
   return (
     <div className="p-4 sm:p-6 w-full max-w-[1920px] mx-auto min-h-[calc(100vh-8rem)]">
       {/* Header for specialized views */}
@@ -384,27 +421,45 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
             </div>
           )}
 
-          {/* Load More Recommendations / Infinite Scroll trigger for Home View */}
-          {(currentView === 'home' || currentView === 'trending') && !searchQuery && (
-            <div className="flex flex-col items-center justify-center pt-4 pb-12">
-              <button
-                id="load-more-recommendations-btn"
-                onClick={() => loadMoreVideos()}
-                disabled={isFetchingMore}
-                className="flex items-center gap-2.5 px-6 py-3 bg-gray-100 hover:bg-gray-200 dark:bg-[#222222] dark:hover:bg-[#2a2a2a] text-gray-800 dark:text-gray-200 text-sm font-semibold rounded-full border border-gray-200 dark:border-[#333333] shadow-xs hover:shadow-md transition-all active:scale-95 disabled:opacity-60"
-              >
-                {isFetchingMore ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin text-red-600" />
-                    <span>Memuat rekomendasi baru...</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="w-4 h-4 text-amber-500" />
-                    <span>Muat Lebih Banyak Rekomendasi</span>
-                  </>
-                )}
-              </button>
+          {/* Infinite scroll sentinel + manual Load More + honest end state */}
+          {isFeedView && (
+            <div className="flex flex-col items-center justify-center pt-4 pb-12 gap-3">
+              {feedError && (
+                <div
+                  role="status"
+                  className="flex flex-col sm:flex-row items-center gap-2 px-4 py-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 text-xs font-medium text-center"
+                >
+                  <span>{feedError}</span>
+                  <button
+                    onClick={handleRetry}
+                    className="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold transition-colors"
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
+
+              <div ref={sentinelRef} aria-hidden="true" className="h-px w-full" />
+
+              {isFetchingMore ? (
+                <div className="flex items-center gap-2.5 px-6 py-3 text-sm font-semibold text-gray-600 dark:text-gray-300">
+                  <Loader2 className="w-4 h-4 animate-spin text-red-600" />
+                  <span>Loading more recommendations...</span>
+                </div>
+              ) : hasMoreVideos ? (
+                <button
+                  id="load-more-recommendations-btn"
+                  onClick={() => loadMoreVideos()}
+                  className="flex items-center gap-2.5 px-6 py-3 bg-gray-100 hover:bg-gray-200 dark:bg-[#222222] dark:hover:bg-[#2a2a2a] text-gray-800 dark:text-gray-200 text-sm font-semibold rounded-full border border-gray-200 dark:border-[#333333] shadow-xs hover:shadow-md transition-all active:scale-95"
+                >
+                  <Sparkles className="w-4 h-4 text-amber-500" />
+                  <span>Load more recommendations</span>
+                </button>
+              ) : (
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  You&apos;re all caught up — refresh to discover new videos.
+                </p>
+              )}
             </div>
           )}
         </div>

@@ -7,20 +7,24 @@ import { parseYouTubeViews } from './youtube-views';
  * Far faster and more resilient against 429 rate limits than raw HTML scraping.
  */
 
+// Order matters: tried top-to-bottom. Verified live (2026-12): the legacy
+// ANDROID client now answers HTTP 400 "Precondition check failed" for both
+// /search and /player, so WEB must come first. ANDROID/TV remain as fallbacks
+// for regions or endpoints where WEB is throttled.
 const INNERTUBE_CLIENTS = [
-  {
-    name: 'ANDROID',
-    clientName: 'ANDROID',
-    clientVersion: '19.09.37',
-    androidSdkVersion: 33,
-    userAgent: 'com.google.android.youtube/19.09.37 (Linux; U; Android 13; SM-G998B) gzip',
-  },
   {
     name: 'WEB',
     clientName: 'WEB',
     clientVersion: '2.20240401.01.00',
     userAgent:
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+  },
+  {
+    name: 'ANDROID',
+    clientName: 'ANDROID',
+    clientVersion: '19.09.37',
+    androidSdkVersion: 33,
+    userAgent: 'com.google.android.youtube/19.09.37 (Linux; U; Android 13; SM-G998B) gzip',
   },
   {
     name: 'TV_HTML5_EMBEDDED',
@@ -223,15 +227,17 @@ export async function getVideoDetailsViaInnerTube(videoId: string): Promise<Part
   if (!cleanId) return null;
 
   try {
-    // Call player and next in parallel for maximum speed
+    // Call player and next in parallel for maximum speed. Both use the WEB
+    // client (the ANDROID client is currently rejected with HTTP 400).
+    const webClient = INNERTUBE_CLIENTS[0];
     const [playerRes, nextRes] = await Promise.allSettled([
       fetch('https://www.youtube.com/youtubei/v1/player', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'User-Agent': INNERTUBE_CLIENTS[0].userAgent,
-          'X-YouTube-Client-Name': '3',
-          'X-YouTube-Client-Version': INNERTUBE_CLIENTS[0].clientVersion,
+          'User-Agent': webClient.userAgent,
+          'X-YouTube-Client-Name': '1',
+          'X-YouTube-Client-Version': webClient.clientVersion,
           'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7',
         },
         body: JSON.stringify({
@@ -239,9 +245,8 @@ export async function getVideoDetailsViaInnerTube(videoId: string): Promise<Part
             client: {
               hl: 'id',
               gl: 'ID',
-              clientName: 'ANDROID',
-              clientVersion: INNERTUBE_CLIENTS[0].clientVersion,
-              androidSdkVersion: 33,
+              clientName: 'WEB',
+              clientVersion: webClient.clientVersion,
             },
           },
           videoId: cleanId,
@@ -252,9 +257,9 @@ export async function getVideoDetailsViaInnerTube(videoId: string): Promise<Part
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'User-Agent': INNERTUBE_CLIENTS[1].userAgent,
+          'User-Agent': webClient.userAgent,
           'X-YouTube-Client-Name': '1',
-          'X-YouTube-Client-Version': INNERTUBE_CLIENTS[1].clientVersion,
+          'X-YouTube-Client-Version': webClient.clientVersion,
           'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7',
         },
         body: JSON.stringify({
@@ -263,7 +268,7 @@ export async function getVideoDetailsViaInnerTube(videoId: string): Promise<Part
               hl: 'id',
               gl: 'ID',
               clientName: 'WEB',
-              clientVersion: INNERTUBE_CLIENTS[1].clientVersion,
+              clientVersion: webClient.clientVersion,
             },
           },
           videoId: cleanId,

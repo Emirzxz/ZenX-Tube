@@ -216,6 +216,51 @@ npm run build
 npm run start
 ```
 
+### Deploying the web app
+
+The web app is the **primary** target and is a standard Next.js server app (`output: 'standalone'`),
+so it needs a host that can run Node.js: **any platform that runs a Next.js server** works (Docker,
+Fly.io, Railway, Render, a VPS, or Vercel by removing the standalone output). Hosts that only serve
+static files **cannot** run ZenX Tube: the `/api/youtube/*`, `/api/dearrow/*`, and `/api/sponsorblock`
+Route Handlers scrape YouTube and call external APIs server-side, and static export drops them.
+
+> ⚠️ Do **not** set `ANDROID_BUILD=true` for a web deployment: that switches to static export
+> (`output: 'export'`) for Capacitor and removes the API routes.
+
+**Option A: Docker (included `Dockerfile`)**
+```bash
+docker build -t zenx-tube .
+docker run -p 3000:3000 zenx-tube
+```
+
+**Option B: Node directly**
+```bash
+npm ci
+npm run build
+npm run start                          # http://localhost:3000
+```
+
+**Option C: Vercel / managed Next.js host**
+No special config is needed: connect the repo, keep the default build (`npm run build`) and set no
+`ANDROID_BUILD` variable. The `standalone` output is ignored by Vercel, which runs the app natively.
+
+**Environment variables:** none are required for the web app (see [Environment Variables](#️-environment-variables)).
+Copy `.env.example` to `.env.local` only if you need the optional Android bridge settings.
+
+**Web preview URL:** the preview is simply where the server listens:
+- Local: `http://localhost:3000` (or `http://<device-ip>:3000` from another device on the same network)
+- Deployed: your host's URL (for example `https://zenx-tube.example.com`)
+- Android APK bridge: set `ZENX_WEB_URL` to that deployed URL before `npm run android:sync`.
+
+**Health checks:** open `/` for the app, and `/api/youtube/suggest?q=test` to confirm API routes work
+(it returns JSON suggestions, or an error JSON with a non-200 status when the upstream is unreachable).
+
+### Development debug panel
+
+In development (`npm run dev`) a bug button appears in the bottom-left corner. It opens an overlay with
+live API request status, the current player state, and captured application errors. It is disabled in
+production builds and never reads environment variables, so no secrets can leak through it.
+
 ### Available scripts
 | Script | Description |
 | :--- | :--- |
@@ -448,6 +493,8 @@ Example (`.env.local`):
 ```bash
 DISABLE_HMR=true
 ```
+
+See `.env.example` for a ready-to-copy template.
 
 ---
 

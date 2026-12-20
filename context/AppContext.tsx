@@ -117,9 +117,11 @@ interface AppContextType {
 
   isLoadingVideos: boolean;
   setIsLoadingVideos: (loading: boolean) => void;
-  fetchTrendingVideos: (forceRefresh?: boolean, category?: string) => Promise<void>;
+  fetchTrendingVideos: (isSilent?: boolean, category?: string, forceRefresh?: boolean) => Promise<void>;
   loadMoreVideos: () => Promise<void>;
   isFetchingMore: boolean;
+  hasMoreVideos: boolean;
+  feedError: string | null;
 
   shareModalVideo: Video | null;
   setShareModalVideo: (video: Video | null) => void;
@@ -175,6 +177,25 @@ const INITIAL_NOTIFICATIONS: NotificationItem[] = [
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
+/**
+ * Merge video lists, dropping duplicate YouTube ids while keeping the first
+ * occurrence (feed order is meaningful: it reflects relevance). Local user
+ * uploads (`v-`/`custom-` ids) are always preserved by id.
+ */
+function dedupeFeed(lists: Video[][]): Video[] {
+  const seen = new Set<string>();
+  const out: Video[] = [];
+  for (const list of lists) {
+    for (const video of list || []) {
+      const key = video.youtubeId || video.id;
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      out.push(video);
+    }
+  }
+  return out;
+}
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(DEFAULT_USER);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
@@ -209,7 +230,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [resumePosition, setResumePositionState] = useState<boolean>(true);
   const [isLoadingVideos, setIsLoadingVideos] = useState<boolean>(true);
   const [isFetchingMore, setIsFetchingMore] = useState<boolean>(false);
-  const [recommendationPage, setRecommendationPage] = useState<number>(1);
+  const [feedError, setFeedError] = useState<string | null>(null);
   const [shareModalVideo, setShareModalVideo] = useState<Video | null>(null);
   const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
   const [dismissedNotificationIds, setDismissedNotificationIds] = useState<string[]>([]);
@@ -327,7 +348,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           try {
             const localResume = localStorage.getItem('zenx_resume_position');
             if (localResume !== null) {
-              setResumePositionState(localResume === 'true');
+              // Stored as JSON ("true"/"false") since the persist effect uses
+              // JSON.stringify; tolerate legacy raw values too.
+              setResumePositionState(JSON.parse(localResume) === true);
             }
           } catch {
             setResumePositionState(true);
@@ -587,6 +610,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Sync dark mode class with HTML element
   useEffect(() => {
+    // Skip until hydration completes so the default `true` state does not
+    // overwrite a stored light-mode preference before it is loaded.
+    if (!isHydrated) return;
     if (isDarkMode) {
       document.documentElement.classList.add('dark');
       try {
@@ -598,7 +624,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         localStorage.setItem('zenx_dark_mode', 'false');
       } catch {}
     }
-  }, [isDarkMode]);
+  }, [isDarkMode, isHydrated]);
 
   // Persist resume-position preference
   useEffect(() => {
@@ -617,86 +643,129 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   // Load and auto-update live YouTube recommendations for Home feed
+  const recommendationPageRef = useRef<number>(1);
+  const feedExhaustedRef = useRef<boolean>(false);
+  const [hasMoreVideos, setHasMoreVideos] = useState<boolean>(true);
+  const trendingControllerRef = useRef<AbortController | null>(null);
+
+  // Local viewing history (titles) biases the general home feed without making
+  // the feed callbacks depend on history state (which would refetch on every
+  // video watched).
+  const historyIdsRef = useRef<string[]>([]);
+  const savedVideosRef = useRef<Record<string, Video>>({});
+  useEffect(() => {
+    historyIdsRef.current = historyVideoIds;
+  }, [historyVideoIds]);
+  useEffect(() => {
+    savedVideosRef.current = savedVideosMap;
+  }, [savedVideosMap]);
+
+  const interestParam = useCallback(() => {
+    const titles = historyIdsRef.current
+      .slice(0, 3)
+      .map((id) => savedVideosRef.current[id]?.title || '')
+      .filter(Boolean);
+    return titles.length > 0 ? `&interests=${encodeURIComponent(titles.join('|'))}` : '';
+  }, []);
+
   const fetchTrendingVideos = useCallback(async (isSilent = false, category?: string, forceRefresh = false) => {
+    if (!isSilent) setIsLoadingVideos(true);
+
+    // Cancel a superseded feed request (category switches / refresh).
+    trendingControllerRef.current?.abort();
+    const controller = new AbortController();
+    trendingControllerRef.current = controller;
+
     try {
-      if (!isSilent) setIsLoadingVideos(true);
       const catParam = category && category !== 'All' ? `&category=${encodeURIComponent(category)}` : '';
       const refreshParam = forceRefresh ? '&refresh=true' : '';
-      const res = await fetch(`/api/youtube/trending?_t=${Date.now()}${catParam}${refreshParam}`);
-      if (!res.ok) return;
+      const res = await fetch(
+        `/api/youtube/trending?page=1${catParam}${refreshParam}${interestParam()}`,
+        { signal: controller.signal }
+      );
+      if (!res.ok) {
+        // Keep the existing feed on failure, but never fail silently.
+        setFeedError('Could not refresh recommendations. Showing the last loaded feed.');
+        return;
+      }
       const data = await res.json();
       if (Array.isArray(data.results) && data.results.length > 0) {
         const freshTrending: Video[] = data.results as Video[];
+        recommendationPageRef.current = 1;
+        feedExhaustedRef.current = data.hasMore === false;
+        setHasMoreVideos(data.hasMore !== false);
+        setFeedError(null);
         setVideos((prev) => {
-          // Keep user custom uploads
+          // Keep user custom uploads; everything else comes from the live feed.
           const userUploads = prev.filter((v) => v.id.startsWith('v-') || v.id.startsWith('custom-'));
-          return [...userUploads, ...freshTrending];
+          return dedupeFeed([userUploads, freshTrending]);
         });
+      } else {
+        setFeedError(
+          data?.error || 'No recommendations available right now. Try another category or refresh.'
+        );
       }
     } catch (e) {
-      console.log('Daily trending sync notice:', e);
+      if ((e as Error)?.name !== 'AbortError') console.log('Home feed sync notice:', e);
     } finally {
-      setIsLoadingVideos(false);
+      if (!isSilent) setIsLoadingVideos(false);
     }
-  }, []);
+  }, [interestParam]);
 
-  // Load more recommendations: always loads and appends more videos.
-  // If the next cached page has nothing new, a fresh batch (rebuilt with new
-  // random queries) is fetched and appended instead — the button never stops
-  // or gets stuck.
+  // Load more recommendations for infinite scroll / Load more
   const loadMoreVideos = useCallback(async () => {
     if (isFetchingMore) return;
+    if (feedExhaustedRef.current) return;
+
     setIsFetchingMore(true);
     try {
-      const catParam = selectedCategory && selectedCategory !== 'All' ? `&category=${encodeURIComponent(selectedCategory)}` : '';
-      const nextPage = recommendationPage + 1;
+      const nextPage = recommendationPageRef.current + 1;
+      const catParam =
+        selectedCategory && selectedCategory !== 'All'
+          ? `&category=${encodeURIComponent(selectedCategory)}`
+          : '';
+      const res = await fetch(
+        `/api/youtube/trending?page=${nextPage}${catParam}${interestParam()}`
+      );
+      if (!res.ok) {
+        setFeedError('Could not load more recommendations. Tap to retry.');
+        return;
+      }
+      const data = await res.json();
+      const incoming: Video[] = Array.isArray(data.results) ? data.results : [];
 
-      // 1. Try the next page of the current cached batch
-      const res = await fetch(`/api/youtube/trending?page=${nextPage}${catParam}&_t=${Date.now()}`);
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data.results) && data.results.length > 0) {
-          const existingIds = new Set(videos.map((v) => v.id));
-          const newUnique = (data.results as Video[]).filter((v) => !existingIds.has(v.id));
-          if (newUnique.length > 0) {
-            setVideos((prev) => [...prev, ...newUnique]);
-            setRecommendationPage(nextPage);
-            return;
-          }
-        }
+      if (incoming.length === 0 || data.hasMore === false) {
+        feedExhaustedRef.current = true;
+        setHasMoreVideos(false);
       }
 
-      // 2. Nothing new from the paginated batch: fetch a fresh batch
-      // (rebuilt with new random queries) so more videos always load
-      const refreshRes = await fetch(`/api/youtube/trending?refresh=true&page=1${catParam}&_t=${Date.now()}`);
-      if (refreshRes.ok) {
-        const refreshData = await refreshRes.json();
-        if (Array.isArray(refreshData.results) && refreshData.results.length > 0) {
-          const existingIds = new Set(videos.map((v) => v.id));
-          const freshUnique = (refreshData.results as Video[]).filter((v) => !existingIds.has(v.id));
-          if (freshUnique.length > 0) {
-            setVideos((prev) => [...prev, ...freshUnique]);
-          }
-        }
+      if (incoming.length > 0) {
+        recommendationPageRef.current = nextPage;
+        setFeedError(null);
+        setVideos((prev) => dedupeFeed([prev, incoming]));
       }
     } catch (err) {
       console.warn('Error loading more recommendations:', err);
     } finally {
       setIsFetchingMore(false);
     }
-  }, [isFetchingMore, recommendationPage, selectedCategory, videos]);
+  }, [isFetchingMore, selectedCategory, interestParam]);
 
   // Fetch fresh recommendations on mount and sync periodically (every 5 minutes)
   useEffect(() => {
     let isMounted = true;
     const timer = setTimeout(() => {
       if (isMounted) {
-        fetchTrendingVideos(true, undefined, true);
+        // Initial load is NOT silent: it owns the loading skeleton and the
+        // initial isLoadingVideos flag.
+        fetchTrendingVideos(false, undefined, true);
       }
     }, 0);
 
     const interval = setInterval(() => {
       if (isMounted) {
+        // Background refresh: silent so the existing feed stays on screen, and
+        // no force-refresh so the server's 10-minute pool cache absorbs it.
         fetchTrendingVideos(true);
       }
     }, 5 * 60 * 1000);
@@ -705,19 +774,45 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       isMounted = false;
       clearTimeout(timer);
       clearInterval(interval);
+      trendingControllerRef.current?.abort();
     };
   }, [fetchTrendingVideos]);
 
   // Live YouTube search function
+  const searchRequestIdRef = useRef<number>(0);
+  const searchCacheRef = useRef<Map<string, Video[]>>(new Map());
+
   const searchYouTube = useCallback(async (query: string): Promise<Video[]> => {
-    if (!query.trim()) return [];
+    const trimmed = query.trim();
+    if (!trimmed) return [];
+
+    // Session cache: repeat searches (back/forward, re-typing) are instant.
+    const cacheKey = trimmed.toLowerCase();
+    const cachedResults = searchCacheRef.current.get(cacheKey);
+    if (cachedResults) {
+      setSearchResults(cachedResults);
+      return cachedResults;
+    }
+
+    // Skip responses from superseded queries (fast typing race).
+    const requestId = ++searchRequestIdRef.current;
     setIsLoadingVideos(true);
 
     try {
-      const res = await fetch(`/api/youtube/search?q=${encodeURIComponent(query.trim())}`);
+      const res = await fetch(`/api/youtube/search?q=${encodeURIComponent(trimmed)}`);
       if (!res.ok) throw new Error('Search failed');
       const data = await res.json();
       const results: Video[] = Array.isArray(data.results) ? data.results : [];
+
+      if (requestId !== searchRequestIdRef.current) {
+        return results; // a newer search is in flight; do not overwrite its state
+      }
+
+      searchCacheRef.current.set(cacheKey, results);
+      if (searchCacheRef.current.size > 50) {
+        const oldest = searchCacheRef.current.keys().next().value;
+        if (oldest !== undefined) searchCacheRef.current.delete(oldest);
+      }
 
       setSearchResults(results);
 
@@ -733,7 +828,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       console.error('Failed to perform YouTube search:', err);
       return [];
     } finally {
-      setIsLoadingVideos(false);
+      if (requestId === searchRequestIdRef.current) {
+        setIsLoadingVideos(false);
+      }
     }
   }, []);
 
@@ -760,42 +857,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => clearTimeout(timer);
   }, [searchQuery, searchYouTube]);
 
-  // Effect to fetch real YouTube videos when a specific category is clicked if list is sparse
+  // Category changes reload the feed from the live recommendation engine.
+  // This is the single owner of category fetches (CategoryBar only sets state).
   const lastCategoryRef = useRef<string>('All');
   useEffect(() => {
-    if (selectedCategory === 'All' || searchQuery.trim()) return;
+    if (!isHydrated || searchQuery.trim()) return;
     if (selectedCategory === lastCategoryRef.current) return;
     lastCategoryRef.current = selectedCategory;
 
-    setIsLoadingVideos(true);
-
-    let targetQuery = `${selectedCategory} video terbaru`;
-    if (selectedCategory === '🔥 Rame & Viral' || selectedCategory.includes('Rame')) {
-      targetQuery = 'video viral yang lagi rame hari ini';
-    } else if (selectedCategory === 'TikTok Hits') {
-      targetQuery = 'viral tiktok hits terbaru indonesia';
-    } else if (selectedCategory === 'Trending') {
-      targetQuery = 'trending youtube indonesia hari ini';
-    } else if (selectedCategory === 'Live Replay') {
-      targetQuery = 'live stream replay viral';
-    }
-
-    fetch(`/api/youtube/search?q=${encodeURIComponent(targetQuery)}&limit=16`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data.results) && data.results.length > 0) {
-          setVideos((prev) => {
-            const existingIds = new Set(prev.map((v) => v.id));
-            const newItems = data.results.filter((r: Video) => !existingIds.has(r.id));
-            return [...newItems, ...prev];
-          });
-        }
-      })
-      .catch((e) => console.log('Category auto-fill note:', e))
-      .finally(() => {
-        setIsLoadingVideos(false);
-      });
-  }, [selectedCategory, searchQuery]);
+    fetchTrendingVideos(false, selectedCategory, true);
+  }, [selectedCategory, searchQuery, isHydrated, fetchTrendingVideos]);
 
   const signInDemoUser = () => {
     setUser(DEFAULT_USER);
@@ -804,6 +875,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const signOut = () => {
     setUser(null);
+    setIsLoginModalOpen(false);
   };
 
   const toggleSidebar = () => {
@@ -1387,6 +1459,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         fetchTrendingVideos,
         loadMoreVideos,
         isFetchingMore,
+        hasMoreVideos,
+        feedError,
         shareModalVideo,
         setShareModalVideo,
         notifications,

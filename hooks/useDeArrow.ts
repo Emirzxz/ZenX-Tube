@@ -27,15 +27,29 @@ export function useDeArrow(video: VideoLike | null | undefined) {
     !cleanId.startsWith('v-')
   );
 
-  // Store asynchronous branding data fetched from API
-  const [asyncBranding, setAsyncBranding] = useState<DeArrowBranding | null>(() => {
+  // Async branding is keyed by video id: when the card is reused for another
+  // video, stale branding from the previous video is never displayed.
+  const [asyncBranding, setAsyncBranding] = useState<{
+    id: string;
+    branding: DeArrowBranding | null;
+  } | null>(() => {
     if (isDeArrowActive && cleanId) {
-      return DeArrowService.getCachedBranding(cleanId);
+      const cached = DeArrowService.getCachedBranding(cleanId);
+      if (cached) return { id: cleanId, branding: cached };
     }
     return null;
   });
 
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [loadedIds, setLoadedIds] = useState<string[]>([]);
+
+  // Derive the loading flag instead of storing it: a fetch is in progress
+  // exactly while DeArrow is active for this video and no branding (cached or
+  // fetched) is available yet.
+  const isLoading =
+    isDeArrowActive &&
+    Boolean(cleanId) &&
+    !DeArrowService.getCachedBranding(cleanId) &&
+    !loadedIds.includes(cleanId);
 
   useEffect(() => {
     if (!isDeArrowActive || !cleanId) {
@@ -45,7 +59,7 @@ export function useDeArrow(video: VideoLike | null | undefined) {
     // Check synchronous cache first
     const cached = DeArrowService.getCachedBranding(cleanId);
     if (cached) {
-      return;
+      return; // already served synchronously by the state initializer
     }
 
     let isSubscribed = true;
@@ -53,13 +67,13 @@ export function useDeArrow(video: VideoLike | null | undefined) {
     DeArrowService.getBranding(cleanId)
       .then((branding) => {
         if (isSubscribed) {
-          setAsyncBranding(branding);
-          setIsLoading(false);
+          setAsyncBranding({ id: cleanId, branding });
+          setLoadedIds((prev) => (prev.includes(cleanId) ? prev : [...prev, cleanId]));
         }
       })
       .catch(() => {
         if (isSubscribed) {
-          setIsLoading(false);
+          setLoadedIds((prev) => (prev.includes(cleanId) ? prev : [...prev, cleanId]));
         }
       });
 
@@ -75,7 +89,9 @@ export function useDeArrow(video: VideoLike | null | undefined) {
   let isThumbnailChanged = false;
 
   if (isDeArrowActive && cleanId) {
-    const branding = DeArrowService.getCachedBranding(cleanId) || asyncBranding;
+    const branding =
+      DeArrowService.getCachedBranding(cleanId) ||
+      (asyncBranding?.id === cleanId ? asyncBranding.branding : null);
     if (branding) {
       if (deArrowSettings.alternativeTitles) {
         const bestTitle = DeArrowService.selectBestTitle(branding, originalTitle);
