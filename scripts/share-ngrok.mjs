@@ -31,29 +31,58 @@ function findNgrok() {
     'ngrok',
     path.resolve('node_modules/.bin/ngrok'),
   ].filter(Boolean);
+  let wrongArch = false;
   for (const bin of candidates) {
-    const check = spawnSync(bin, ['version'], { stdio: 'ignore' });
-    if (!check.error) return bin;
+    const check = spawnSync(bin, ['version'], { encoding: 'utf8' });
+    if (!check.error && check.status === 0) return { bin, wrongArch: false };
+    const detail = `${check.error?.code || ''} ${check.error?.message || ''} ${check.stderr || ''}`;
+    // Termux's exec falls back to the shell for foreign binaries, which exits
+    // with 127 instead of surfacing ENOEXEC.
+    if (
+      check.error?.code === 'ENOEXEC' ||
+      /ENOEXEC|Exec format error/i.test(detail) ||
+      (!check.error && check.status === 127)
+    ) {
+      wrongArch = true;
+    }
   }
-  return null;
+  return { bin: null, wrongArch };
 }
 
 async function main() {
-  const ngrok = findNgrok();
+  const { bin: ngrok, wrongArch } = findNgrok();
   if (!ngrok) {
-    console.error(
-      [
-        'ngrok was not found.',
-        '',
-        'Install it first (one of):',
-        '  - Official binary: https://ngrok.com/download (pick your platform)',
-        '  - npm:  npm install -g ngrok   (or: npx ngrok)',
-        '',
-        'Then authenticate once:',
-        '  ngrok config add-authtoken <your-token>',
-        '  # or: export NGROK_AUTHTOKEN=<your-token>',
-      ].join('\n')
-    );
+    if (wrongArch) {
+      const arch = process.arch === 'arm64' ? 'linux-arm64' : 'linux-amd64';
+      console.error(
+        [
+          'The ngrok binary on this machine is for a different platform (Exec format error).',
+          '',
+          'This commonly happens on Termux/Android when the npm ngrok package installs',
+          'a macOS (Mach-O) binary. Install the official Linux binary instead:',
+          '',
+          '  curl -sSL "https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-' + arch + '.tgz" | tar -xz -C "$PREFIX/bin"',
+          '  ngrok version',
+          '',
+          'Then authenticate once:',
+          '  ngrok config add-authtoken <your-token>',
+        ].join('\n')
+      );
+    } else {
+      console.error(
+        [
+          'ngrok was not found.',
+          '',
+          'Install it first (one of):',
+          '  - Official binary: https://ngrok.com/download (pick your platform)',
+          '  - npm:  npm install -g ngrok   (or: npx ngrok)',
+          '',
+          'Then authenticate once:',
+          '  ngrok config add-authtoken <your-token>',
+          '  # or: export NGROK_AUTHTOKEN=<your-token>',
+        ].join('\n')
+      );
+    }
     process.exit(1);
   }
 
