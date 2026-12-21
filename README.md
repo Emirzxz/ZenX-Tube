@@ -252,6 +252,28 @@ Copy `.env.example` to `.env.local` only if you need the optional Android bridge
 - Deployed: your host's URL (for example `https://zenx-tube.example.com`)
 - Android APK bridge: set `ZENX_WEB_URL` to that deployed URL before `npm run android:sync`.
 
+### Share with friends via ngrok (quick testing)
+
+Expose your local server on a public HTTPS URL so friends can test it from their phones:
+
+```bash
+# 1. Build once
+npm run build
+
+# 2. Authenticate ngrok once (get a free token at https://dashboard.ngrok.com)
+ngrok config add-authtoken <your-token>
+#    or: export NGROK_AUTHTOKEN=<your-token>
+
+# 3. Share (starts the server if needed, then prints the public URL)
+npm run share
+#    PORT=4000 npm run share   # custom port
+```
+
+The script prints a `https://<random>.ngrok-free.app` URL — share that link. All API routes work
+through the same tunnel because the app calls them with relative paths. Press `Ctrl+C` to stop the
+tunnel (and the server if the script started it). Requires the `ngrok` binary in `PATH` or
+`node_modules/.bin` (download from https://ngrok.com/download if `npm run share` reports it missing).
+
 **Health checks:** open `/` for the app, and `/api/youtube/suggest?q=test` to confirm API routes work
 (it returns JSON suggestions, or an error JSON with a non-200 status when the upstream is unreachable).
 
